@@ -4,6 +4,7 @@
 import { FileDown } from 'lucide-react'
 import { useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { ahoraAR, formatearFecha } from '@monitoreo/compartido/fechas.js'
+import { Logo } from '@monitoreo/compartido/Pantallas.jsx'
 
 export function BotonPdf({ titulo }) {
   function exportar() {
@@ -27,7 +28,8 @@ export function EncabezadoImpresion({ titulo, detalle = [] }) {
   const ahora = ahoraAR()
   return (
     <div className="solo-impresion encabezado-impresion">
-      <div>
+      <Logo className="logo-impresion" />
+      <div className="encabezado-impresion-textos">
         <span className="sobretitulo">Monitoreo Lomas de Zamora</span>
         <h1>{titulo}</h1>
         {detalle.filter(Boolean).map((linea) => <p key={linea}>{linea}</p>)}

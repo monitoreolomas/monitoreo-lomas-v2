@@ -1,5 +1,6 @@
 // Pantallas y piezas simples que usan las dos apps.
-import { KeyRound, LoaderCircle, LogOut, RadioTower } from 'lucide-react'
+import { KeyRound, LoaderCircle, LogOut } from 'lucide-react'
+import logoLomas from './logo-lomas.png'
 import { useSesion } from './sesion.jsx'
 import { NOMBRES_DE_ROL } from './roles.js'
 
@@ -34,11 +35,16 @@ export function Aviso({ titulo, icono: Icono, children, conSalir = false }) {
   )
 }
 
+/** Logo del Municipio de Lomas de Zamora. */
+export function Logo({ className = "" }) {
+  return <img src={logoLomas} alt="Municipio de Lomas de Zamora" className={`logo-lomas ${className}`} />
+}
+
 /** Marca de la app (logo + nombre). */
 export function Marca({ titulo, alHacerClic }) {
   return (
     <button type="button" className="marca" onClick={alHacerClic} title="Ir al inicio">
-      <span className="marca-logo"><RadioTower size={19} /></span>
+      <span className="marca-logo"><Logo /></span>
       <span className="marca-textos">
         <small>Monitoreo Lomas</small>
         <strong>{titulo}</strong>

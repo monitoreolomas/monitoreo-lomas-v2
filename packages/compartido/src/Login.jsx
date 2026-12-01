@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CircleExclamationPoint, LoaderCircle, Lock, LogIn, RadioTower, User } from 'lucide-react'
+import { CircleExclamationPoint, LoaderCircle, Lock, LogIn, User } from 'lucide-react'
 import { supabase } from './supabase.js'
 import { mensajeDeError } from './errores.js'
 import { usuarioACorreo } from './roles.js'
+import { Logo } from './Pantallas.jsx'
 
 export function Login({ titulo }) {
   const [usuario, setUsuario] = useState('')
@@ -33,7 +34,7 @@ export function Login({ titulo }) {
     <main className="pantalla-centrada pantalla-marca">
       <form className="tarjeta tarjeta-angosta login" onSubmit={ingresar} noValidate>
         <div className="login-cabecera">
-          <span className="insignia insignia-grande"><RadioTower size={26} /></span>
+          <Logo className="logo-login" />
           <div>
             <span className="sobretitulo">Monitoreo Lomas de Zamora</span>
             <h1>{titulo}</h1>
