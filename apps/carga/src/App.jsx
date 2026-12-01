@@ -1,5 +1,6 @@
 // App de carga: login → (cambio de contraseña si corresponde) → elección de módulo según el rol.
 import { useEffect, useState } from 'react'
+import { BellRing, Cctv, ChevronRight, CircleExclamationPoint, LoaderCircle, Lock, Settings2, UserX } from 'lucide-react'
 import { configuracionCompleta } from '@monitoreo/compartido/supabase.js'
 import { SesionProvider, useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { Login } from '@monitoreo/compartido/Login.jsx'
@@ -18,6 +19,8 @@ const MODULOS = [
     permiso: 'cargarAlertas',
     titulo: 'Alertas',
     descripcion: 'WhatsApp, Botmarket y Sistema: sirenas, policía, ambulancia, bomberos y violencia de género.',
+    icono: BellRing,
+    color: '#d97706',
     Componente: ModuloAlertas,
   },
   {
@@ -25,6 +28,8 @@ const MODULOS = [
     permiso: 'cargarTarima',
     titulo: 'Novedades de Tarima',
     descripcion: 'Hechos del Centro de Operaciones por comisaría, con cámara.',
+    icono: Cctv,
+    color: '#0891b2',
     Componente: ModuloTarima,
   },
 ]
@@ -32,9 +37,12 @@ const MODULOS = [
 export function App() {
   if (!configuracionCompleta) {
     return (
-      <main className="pantalla-centrada">
-        <div className="tarjeta tarjeta-angosta">
-          <h1>Falta configurar la app</h1>
+      <main className="pantalla-centrada pantalla-marca">
+        <div className="tarjeta tarjeta-angosta login">
+          <div className="login-cabecera">
+            <span className="insignia insignia-grande"><Settings2 size={26} /></span>
+            <h1>Falta configurar la app</h1>
+          </div>
           <p>
             No se encontraron <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
             Copiá <code>apps/carga/.env.example</code> como <code>.env</code> y completalo.
@@ -57,15 +65,15 @@ function Contenido() {
   if (!sesion) return <Login titulo={TITULO} />
   if (errorPerfil) {
     return (
-      <Aviso titulo="No se pudo leer tu perfil" conSalir>
+      <Aviso titulo="No se pudo leer tu perfil" icono={CircleExclamationPoint} conSalir>
         <p className="aviso aviso-error">{errorPerfil}</p>
       </Aviso>
     )
   }
   if (!perfil || !perfil.activo) {
     return (
-      <Aviso titulo="Usuario sin acceso" conSalir>
-        <p>Tu usuario no está habilitado. Hablá con el administrador.</p>
+      <Aviso titulo="Usuario sin acceso" icono={UserX} conSalir>
+        <p style={{ textAlign: 'center' }}>Tu usuario no está habilitado. Hablá con el administrador.</p>
       </Aviso>
     )
   }
@@ -74,8 +82,8 @@ function Contenido() {
   const modulos = MODULOS.filter((m) => puede(perfil.rol, m.permiso))
   if (!modulos.length) {
     return (
-      <Aviso titulo="Esta app no es para tu usuario" conSalir>
-        <p>Tu usuario no carga alertas ni novedades de Tarima. Para ver los reportes, entrá a la app de reportes.</p>
+      <Aviso titulo="Esta app no es para tu usuario" icono={Lock} conSalir>
+        <p style={{ textAlign: 'center' }}>Tu usuario no carga alertas ni novedades de Tarima. Para ver los reportes, entrá a la app de reportes.</p>
       </Aviso>
     )
   }
@@ -101,28 +109,42 @@ function useRuta() {
 function Principal({ modulos }) {
   const [ruta, ir] = useRuta()
   const { catalogos, error } = useCatalogos()
+  const { perfil } = useSesion()
 
   // Con un solo módulo (operadores y encargados) se entra directo.
   const elegido = modulos.find((m) => m.id === ruta) ?? (modulos.length === 1 ? modulos[0] : null)
 
+  if (ruta === 'clave') return <CambiarClave alTerminar={() => ir('')} />
+
   let cuerpo
-  if (ruta === 'clave') {
-    return <CambiarClave alTerminar={() => ir('')} />
-  } else if (error) {
-    cuerpo = <p className="aviso aviso-error" role="alert">No se pudieron leer las opciones de los formularios: {error}</p>
+  if (error) {
+    cuerpo = (
+      <p className="aviso aviso-error" role="alert">
+        <CircleExclamationPoint size={18} /> No se pudieron leer las opciones de los formularios: {error}
+      </p>
+    )
   } else if (!catalogos) {
-    cuerpo = <p className="nota">Cargando…</p>
+    cuerpo = <div className="vacio"><LoaderCircle size={28} className="girando" /> Cargando…</div>
   } else if (elegido) {
     cuerpo = <elegido.Componente catalogos={catalogos} />
   } else {
     cuerpo = (
       <>
-        <h1>¿Qué querés cargar?</h1>
+        <div className="titulo-pagina">
+          <div>
+            <h1>Hola, {perfil.nombre.split(' ')[0]}</h1>
+            <p>¿Qué querés cargar?</p>
+          </div>
+        </div>
         <div className="inicio-modulos">
           {modulos.map((m) => (
             <button key={m.id} type="button" className="tarjeta inicio-modulo" onClick={() => ir(m.id)}>
-              <strong>{m.titulo}</strong>
-              <span className="nota">{m.descripcion}</span>
+              <span className="insignia insignia-grande" style={{ '--c': m.color }}><m.icono size={26} /></span>
+              <div>
+                <strong>{m.titulo}</strong>
+                <span className="nota">{m.descripcion}</span>
+              </div>
+              <ChevronRight size={20} />
             </button>
           ))}
         </div>
@@ -130,11 +152,11 @@ function Principal({ modulos }) {
     )
   }
 
-  const titulo = elegido && modulos.length > 1 ? `${TITULO} · ${elegido.titulo}` : TITULO
+  const titulo = elegido && modulos.length > 1 ? elegido.titulo : TITULO
   return (
     <>
       <Encabezado titulo={titulo} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
-      <div className="contenido">{cuerpo}</div>
+      <main className="contenido">{cuerpo}</main>
     </>
   )
 }

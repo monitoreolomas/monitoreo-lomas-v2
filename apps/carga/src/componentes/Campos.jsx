@@ -1,68 +1,96 @@
 // Piezas de formulario comunes a alertas y Tarima.
 import { useId } from 'react'
+import { Check, CircleExclamationPoint, RotateCcw } from 'lucide-react'
 import { ahoraAR, hoyAR } from '@monitoreo/compartido/fechas.js'
 
-/** Grupo de botones donde se elige una sola opción (como un radio). */
-export function Opciones({ titulo, opciones, valor, alCambiar, error }) {
+export function MensajeError({ children }) {
+  if (!children) return null
+  return <span className="mensaje-error"><CircleExclamationPoint size={15} /> {children}</span>
+}
+
+/** Paso numerado del formulario. `hecho` pinta el número en verde. */
+export function Seccion({ numero, titulo, hecho, error, extra, children }) {
   const id = useId()
   return (
-    <div className={`campo ${error ? 'campo-error' : ''}`}>
-      <span id={id}>{titulo}</span>
-      <div className="opciones" role="radiogroup" aria-labelledby={id}>
-        {opciones.map((o) => {
-          const { valor: v, texto } = typeof o === 'object' ? o : { valor: o, texto: o }
-          return (
-            <button
-              key={String(v)}
-              type="button"
-              role="radio"
-              aria-checked={valor === v}
-              className="opcion"
-              onClick={() => alCambiar(v)}
-            >
-              {texto}
-            </button>
-          )
-        })}
+    <section className={`seccion ${error ? 'invalido' : ''}`} aria-labelledby={id}>
+      <div className="seccion-titulo">
+        <span className={`paso ${hecho ? 'paso-hecho' : ''}`}>{hecho ? <Check size={13} strokeWidth={3} /> : numero}</span>
+        <h3 id={id}>{titulo}</h3>
+        {extra && <span className="extra">{extra}</span>}
       </div>
-      {error && <span className="campo-mensaje">{error}</span>}
+      {typeof children === 'function' ? children(id) : children}
+      <MensajeError>{error}</MensajeError>
+    </section>
+  )
+}
+
+/**
+ * Grupo de botones donde se elige una sola opción (como un radio).
+ * opciones: [{ valor, texto, icono?, color? }] o textos sueltos.
+ * variante: 'segmento' (una fila), 'tarjeta' (ícono grande) o 'chip'.
+ */
+export function Opciones({ opciones, valor, alCambiar, variante = 'tarjeta', columnas, etiquetadoPor }) {
+  return (
+    <div
+      className={`opciones opciones-${variante}`}
+      role="radiogroup"
+      aria-labelledby={etiquetadoPor}
+      style={columnas ? { '--columnas': columnas } : undefined}
+    >
+      {opciones.map((o) => {
+        const { valor: v, texto, icono: Icono, color } = typeof o === 'object' ? o : { valor: o, texto: o }
+        const elegida = valor === v
+        return (
+          <button
+            key={String(v)}
+            type="button"
+            role="radio"
+            aria-checked={elegida}
+            className="opcion"
+            style={color ? { '--c': color } : undefined}
+            onClick={() => alCambiar(v)}
+          >
+            {Icono && <span className="opcion-icono"><Icono size={variante === 'tarjeta' ? 20 : 18} /></span>}
+            <span className="opcion-texto">{texto}</span>
+            {elegida && variante === 'tarjeta' && (
+              <span className="opcion-marca"><Check size={11} strokeWidth={3.5} /></span>
+            )}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-/** Envoltorio de un campo con título y mensaje de error. */
-export function Campo({ titulo, error, ayuda, children }) {
+/** Campo con ícono a la izquierda (input o select). */
+export function Control({ icono: Icono, children }) {
   return (
-    <label className={`campo ${error ? 'campo-error' : ''}`}>
-      <span>{titulo}</span>
+    <div className="control">
+      {Icono && <Icono size={17} />}
       {children}
-      {ayuda && !error && <span className="nota">{ayuda}</span>}
-      {error && <span className="campo-mensaje">{error}</span>}
-    </label>
+    </div>
   )
 }
 
 /** Fecha y hora del hecho, con botón para volver a "ahora". No permite fechas futuras. */
-export function FechaHora({ fecha, hora, alCambiar, error }) {
+export function FechaHora({ fecha, hora, alCambiar }) {
   return (
-    <>
-      <div className="fila-campos">
-        <Campo titulo="Fecha">
-          <input
-            type="date"
-            value={fecha}
-            max={hoyAR()}
-            onChange={(e) => alCambiar({ fecha: e.target.value, hora })}
-          />
-        </Campo>
-        <Campo titulo="Hora">
-          <input type="time" value={hora} onChange={(e) => alCambiar({ fecha, hora: e.target.value })} />
-        </Campo>
-        <button type="button" className="boton boton-secundario" onClick={() => alCambiar(ahoraAR())}>
-          Ahora
-        </button>
-      </div>
-      {error && <p className="campo-mensaje" style={{ marginTop: -8 }}>{error}</p>}
-    </>
+    <div className="fila">
+      <Control>
+        <input
+          type="date"
+          aria-label="Fecha"
+          value={fecha}
+          max={hoyAR()}
+          onChange={(e) => alCambiar({ fecha: e.target.value, hora })}
+        />
+      </Control>
+      <Control>
+        <input type="time" aria-label="Hora" value={hora} onChange={(e) => alCambiar({ fecha, hora: e.target.value })} />
+      </Control>
+      <button type="button" className="boton boton-secundario" style={{ height: 44 }} onClick={() => alCambiar(ahoraAR())} title="Volver a la fecha y hora actuales">
+        <RotateCcw size={16} /> Ahora
+      </button>
+    </div>
   )
 }

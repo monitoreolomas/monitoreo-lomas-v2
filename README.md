@@ -33,6 +33,10 @@ Para probarla en la PC (requiere Node 20 o superior):
 
 Pruebas de las funciones comunes (fechas, CSV, permisos, contraseñas): `npm run probar`.
 
+Vista previa con datos inventados, sin Supabase ni usuario (para revisar el diseño):
+`npm run vista-previa -w apps/carga` y abrir `http://localhost:5199` (agregar `?login` para ver
+la pantalla de ingreso).
+
 Cómo funciona:
 - Cada persona ve solo los módulos de su rol; si tiene uno solo, entra directo.
 - Con `debe_cambiar_clave = true` en su perfil, la app le pide una contraseña nueva antes de seguir.

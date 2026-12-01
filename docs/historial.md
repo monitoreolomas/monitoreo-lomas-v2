@@ -155,3 +155,17 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   Supabase **no da permisos automáticos a service_role sobre tablas nuevas**. Migración 0009 con
   los grants; la simulación de `supabase/pruebas/` ya no los da por defecto, para detectarlo.
   Diagnóstico útil: `net._http_response` muestra la respuesta de la función a cada pedido de pg_cron.
+
+## 10. Renovación visual de la app de carga (01/12/2026)
+
+- Pedido del usuario: más profesional, con íconos como la versión vieja, tipo de alerta en una
+  sola línea y renovar también Tarima.
+- Íconos de línea Lucide (`lucide-react`) en lugar de emojis. Ícono y color de cada tipo y
+  categoría en `packages/compartido/src/apariencia.js` (lo va a usar también la app de reportes).
+- Formularios por pasos numerados (se marcan en verde al completarse), categorías como tarjetas
+  con ícono, subcategorías como chips, tipo y cámara como segmentos de una fila. Barra superior
+  azul institucional, login con fondo de marca, tema oscuro automático.
+- Listado: resumen por categoría, íconos en las celdas. En Tarima, en pantalla se juntan
+  subcategoría/detalle y se omite la zona para que entre la tabla; el CSV sigue con todo aparte.
+- Vista previa sin Supabase: `npm run vista-previa -w apps/carga` (datos inventados en
+  `apps/carga/vista-previa/`). Capturas con Edge vía playwright-core en `C:\Users\AD857964\tools\capturas`.

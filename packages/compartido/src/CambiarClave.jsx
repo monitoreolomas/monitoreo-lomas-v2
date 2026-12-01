@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowLeft, CircleCheck, CircleExclamationPoint, KeyRound, LoaderCircle, Lock, LogOut, Save } from 'lucide-react'
 import { supabase } from './supabase.js'
 import { mensajeDeError } from './errores.js'
 import { correoAUsuario } from './roles.js'
@@ -45,62 +46,60 @@ export function CambiarClave({ obligatorio = false, alTerminar }) {
     else setListo(true)
   }
 
+  const largoOk = nueva.length >= LARGO_MINIMO_CLAVE
+
   return (
-    <main className="pantalla-centrada">
-      <form className="tarjeta tarjeta-angosta" onSubmit={guardar} noValidate>
-        <p className="sobretitulo">Usuario: {usuario}</p>
-        <h1>{obligatorio ? 'Elegí tu contraseña' : 'Cambiar contraseña'}</h1>
-        {obligatorio && (
-          <p>
-            Es tu primer ingreso o el administrador te asignó una contraseña provisoria.
-            Antes de seguir, elegí una propia que solo sepas vos.
-          </p>
-        )}
+    <main className="pantalla-centrada pantalla-marca">
+      <form className="tarjeta tarjeta-angosta login" onSubmit={guardar} noValidate>
+        <div className="login-cabecera">
+          <span className="insignia insignia-grande"><KeyRound size={26} /></span>
+          <div>
+            <span className="sobretitulo">Usuario: {usuario}</span>
+            <h1>{obligatorio ? 'Elegí tu contraseña' : 'Cambiar contraseña'}</h1>
+          </div>
+          {obligatorio && (
+            <p>Es tu primer ingreso o el administrador te asignó una contraseña provisoria. Elegí una propia que solo sepas vos.</p>
+          )}
+        </div>
         {listo ? (
           <>
-            <p className="aviso aviso-ok" role="status">Listo, tu contraseña se cambió.</p>
-            <button type="button" className="boton boton-principal boton-ancho" onClick={alTerminar}>
-              Volver
+            <p className="aviso aviso-ok" role="status"><CircleCheck size={18} /> Listo, tu contraseña se cambió.</p>
+            <button type="button" className="boton boton-principal boton-grande boton-ancho" onClick={alTerminar}>
+              <ArrowLeft size={18} /> Volver
             </button>
           </>
         ) : (
           <>
             <label className="campo">
               <span>Contraseña nueva</span>
-              <input
-                type="password"
-                value={nueva}
-                onChange={(e) => setNueva(e.target.value)}
-                autoComplete="new-password"
-                autoFocus
-              />
+              <div className="control">
+                <Lock size={17} />
+                <input type="password" value={nueva} onChange={(e) => setNueva(e.target.value)} autoComplete="new-password" autoFocus />
+              </div>
+              <span className="nota" style={{ color: largoOk ? 'var(--ok)' : undefined, fontWeight: 400 }}>
+                {largoOk ? '✓ ' : ''}Al menos {LARGO_MINIMO_CLAVE} caracteres ({nueva.length}). Sirve una frase: tres o cuatro palabras con algún número.
+              </span>
             </label>
             <label className="campo">
               <span>Repetila</span>
-              <input
-                type="password"
-                value={repetida}
-                onChange={(e) => setRepetida(e.target.value)}
-                autoComplete="new-password"
-              />
+              <div className="control">
+                <Lock size={17} />
+                <input type="password" value={repetida} onChange={(e) => setRepetida(e.target.value)} autoComplete="new-password" />
+              </div>
             </label>
-            <p className="nota">
-              Al menos {LARGO_MINIMO_CLAVE} caracteres. Conviene una frase fácil de recordar para vos
-              y difícil de adivinar para otros (por ejemplo, tres o cuatro palabras con algún número).
-            </p>
-            {error && <p className="aviso aviso-error" role="alert">{error}</p>}
-            <button className="boton boton-principal boton-ancho" disabled={enviando}>
+            {error && <p className="aviso aviso-error" role="alert"><CircleExclamationPoint size={18} /> {error}</p>}
+            <button className="boton boton-principal boton-grande boton-ancho" disabled={enviando}>
+              {enviando ? <LoaderCircle size={18} className="girando" /> : <Save size={18} />}
               {enviando ? 'Guardando…' : 'Guardar contraseña'}
             </button>
-            {obligatorio ? (
-              <button type="button" className="boton boton-texto boton-ancho" onClick={salir}>
-                Salir
-              </button>
-            ) : (
-              <button type="button" className="boton boton-texto boton-ancho" onClick={alTerminar}>
-                Cancelar
-              </button>
-            )}
+            <button
+              type="button"
+              className="boton boton-texto boton-ancho"
+              style={{ marginTop: 8 }}
+              onClick={obligatorio ? salir : alTerminar}
+            >
+              {obligatorio ? <><LogOut size={16} /> Salir</> : <><ArrowLeft size={16} /> Cancelar</>}
+            </button>
           </>
         )}
       </form>

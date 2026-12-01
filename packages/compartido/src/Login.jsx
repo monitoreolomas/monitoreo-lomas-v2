@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CircleExclamationPoint, LoaderCircle, Lock, LogIn, RadioTower, User } from 'lucide-react'
 import { supabase } from './supabase.js'
 import { mensajeDeError } from './errores.js'
 import { usuarioACorreo } from './roles.js'
@@ -29,35 +30,48 @@ export function Login({ titulo }) {
   }
 
   return (
-    <main className="pantalla-centrada">
-      <form className="tarjeta tarjeta-angosta" onSubmit={ingresar} noValidate>
-        <p className="sobretitulo">Monitoreo Lomas de Zamora</p>
-        <h1>{titulo}</h1>
+    <main className="pantalla-centrada pantalla-marca">
+      <form className="tarjeta tarjeta-angosta login" onSubmit={ingresar} noValidate>
+        <div className="login-cabecera">
+          <span className="insignia insignia-grande"><RadioTower size={26} /></span>
+          <div>
+            <span className="sobretitulo">Monitoreo Lomas de Zamora</span>
+            <h1>{titulo}</h1>
+          </div>
+          <p>Ingresá con tu usuario y contraseña.</p>
+        </div>
         <label className="campo">
           <span>Usuario</span>
-          <input
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck="false"
-            autoFocus
-          />
+          <div className="control">
+            <User size={17} />
+            <input
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck="false"
+              placeholder="tu_usuario"
+              autoFocus
+            />
+          </div>
         </label>
         <label className="campo">
           <span>Contraseña</span>
-          <input
-            type="password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            autoComplete="current-password"
-          />
+          <div className="control">
+            <Lock size={17} />
+            <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
+          </div>
         </label>
-        {error && <p className="aviso aviso-error" role="alert">{error}</p>}
-        <button className="boton boton-principal boton-ancho" disabled={enviando}>
+        {error && (
+          <p className="aviso aviso-error" role="alert"><CircleExclamationPoint size={18} /> {error}</p>
+        )}
+        <button className="boton boton-principal boton-grande boton-ancho" disabled={enviando}>
+          {enviando ? <LoaderCircle size={18} className="girando" /> : <LogIn size={18} />}
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
-        <p className="nota">¿Olvidaste la contraseña? Pedile al administrador que te asigne una nueva.</p>
+        <p className="nota" style={{ textAlign: 'center', margin: '16px 0 0' }}>
+          ¿Olvidaste la contraseña? Pedile al administrador que te asigne una nueva.
+        </p>
       </form>
     </main>
   )
