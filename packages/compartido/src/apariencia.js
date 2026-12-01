@@ -1,6 +1,8 @@
 // Ícono y color de cada tipo y categoría. Los usan la app de carga (formularios y
 // listados) y la de reportes (gráficos), para que todo se vea igual.
 // Si en la base se agrega una categoría nueva, aparece con el ícono y color genéricos.
+// Los colores de tipos y categorías de alerta son variables CSS (estilos.css) con su versión
+// para modo oscuro, validadas para daltonismo con el validador de paletas (pauta dataviz).
 import {
   Ambulance, Bandage, Bot, CarFront, CircleEllipsis, Cross, Flame, Footprints, HandCoins, HandHeart,
   MessageCircle, Monitor, Shield, ShieldExclamationPoint, ShoppingBag, Siren, Users,
@@ -10,17 +12,17 @@ import {
 const GENERICO = { icono: CircleEllipsis, color: '#64748b' }
 
 export const TIPOS_ALERTA = {
-  Sistema: { icono: Monitor, color: '#4f46e5' },
-  WhatsApp: { icono: MessageCircle, color: '#16a34a' },
-  Botmarket: { icono: Bot, color: '#0891b2' },
+  Sistema: { icono: Monitor, color: 'var(--serie-sistema)' },
+  WhatsApp: { icono: MessageCircle, color: 'var(--serie-whatsapp)' },
+  Botmarket: { icono: Bot, color: 'var(--serie-botmarket)' },
 }
 
 export const CATEGORIAS_ALERTA = {
-  Sirena: { icono: Siren, color: '#d97706' },
-  'Policía': { icono: Shield, color: '#2563eb' },
-  Ambulancia: { icono: Ambulance, color: '#dc2626' },
-  Bomberos: { icono: Flame, color: '#ea580c' },
-  'Violencia de Género': { icono: HandHeart, color: '#9333ea' },
+  Sirena: { icono: Siren, color: 'var(--serie-sirena)' },
+  'Policía': { icono: Shield, color: 'var(--serie-policia)' },
+  Ambulancia: { icono: Ambulance, color: 'var(--serie-ambulancia)' },
+  Bomberos: { icono: Flame, color: 'var(--serie-bomberos)' },
+  'Violencia de Género': { icono: HandHeart, color: 'var(--serie-vg)' },
 }
 
 export const CATEGORIAS_TARIMA = {

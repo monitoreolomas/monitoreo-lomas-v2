@@ -277,6 +277,61 @@ await como(U.encAlertas, async () => {
   await espera("las funciones privadas nuevas no se pueden llamar desde las apps", () => db.query("select privado.cgm_de_localidad('Lomas')"), true, /permission denied/);
 });
 
+console.log("\nReporte de alertas y turnos (0010):");
+await db.exec(`insert into alertas (fecha, horario, tipo, categoria, cgm, origen, tiempo_respuesta_seg, tiempo_resolucion_seg, anulada, motivo_anulacion) values
+  ('2024-12-25', '15:00', 'Sistema',   'Sirena',   'Banfield',  'historico', 100, 1000, false, null),
+  ('2024-12-26', '15:00', 'Sistema',   'Sirena',   'Banfield',  'historico', 300, 3000, false, null),
+  ('2024-12-26', '23:30', 'WhatsApp',  'Policía',  null,        'historico', null, null, false, null),
+  ('2024-12-28', '10:00', 'Botmarket', 'Bomberos', 'Temperley', 'historico', null, null, false, null),
+  ('2024-12-28', '10:00', 'Sistema',   'Sirena',   'Banfield',  'historico', null, null, true, 'Duplicada'),
+  ('2024-11-15', '12:00', 'Sistema',   'Sirena',   'Banfield',  'historico', null, null, false, null);`);
+const turnos = (await db.query(`select privado.turno(15, privado.es_horario_finde('2024-12-25')) a, privado.turno(15, privado.es_horario_finde('2024-12-26')) b,
+  privado.turno(17, true) c, privado.turno(18, true) d, privado.turno(5, false) e, privado.turno(22, false) f, privado.turno(6, false) g`)).rows[0];
+turnos.a === "Mañana" && turnos.b === "Tarde" && turnos.c === "Mañana" && turnos.d === "Noche" && turnos.e === "Noche" && turnos.f === "Noche" && turnos.g === "Mañana"
+  ? ok("turnos: feriado 15 h = Mañana (horario de finde), hábil 15 h = Tarde, bordes 6/18/22 correctos")
+  : mal(`turnos inesperados: ${JSON.stringify(turnos)}`);
+(await n("select count(*) n from feriados")) === 75 ? ok("75 feriados nacionales 2024–2027 cargados") : mal("cantidad de feriados inesperada");
+const rep = async (args = "") => (await db.query(`select public.reporte_alertas('2024-12-01', '2024-12-31'${args}) r`)).rows[0].r;
+await como(U.encAlertas, async () => {
+  const r = await rep(", null, null, null, '2024-11-01', '2024-11-30'");
+  const tipo = Object.fromEntries(r.por_tipo.map((t) => [t.tipo, t.n]));
+  const turno = Object.fromEntries(r.por_turno.map((t) => [t.turno, t.n]));
+  const zona = Object.fromEntries(r.por_zona.map((z) => [z.zona, z]));
+  const finde = Number((await db.query(`select count(*) n from generate_series('2024-12-01'::date, '2024-12-31', '1 day') d where privado.es_horario_finde(d::date)`)).rows[0].n);
+  const chequeos = {
+    "total 4 (sin la anulada)": r.total === 4,
+    "período anterior 1": r.total_anterior === 1,
+    "WhatsApp y Botmarket siempre presentes": tipo.Sistema === 2 && tipo.WhatsApp === 1 && tipo.Botmarket === 1,
+    "turnos Mañana 2 / Tarde 1 / Noche 1": turno["Mañana"] === 2 && turno.Tarde === 1 && turno.Noche === 1,
+    "31 días, finde incluye el feriado del 25": r.periodo.dias === 31 && r.periodo.dias_finde === finde && finde === 10,
+    "zona Banfield 2 (anterior 1) y 'Sin zona' 1": zona.Banfield?.n === 2 && zona.Banfield?.n_anterior === 1 && zona["Sin zona"]?.n === 1,
+    "las 14 zonas aparecen aunque estén en 0": r.por_zona.length === 15,
+    "hora pico 15": r.picos.hora === 15,
+    "por día: 31 filas, el 26 con 2": r.por_dia.length === 31 && r.por_dia.find((d) => d.fecha === "2024-12-26").n === 2,
+    "calor 7×24 con miércoles 15 h = 1": r.calor.length === 7 && r.calor[2][15] === 1,
+    "tiempos: 2 con dato, mediana de respuesta 200 s": r.tiempos.con_dato === 2 && r.tiempos.general.respuesta_mediana === 200,
+    "categorías en el orden del catálogo": r.por_categoria.map((c) => c.categoria).join(",") === "Sirena,Policía,Ambulancia,Bomberos,Violencia de Género",
+  };
+  const fallidos = Object.entries(chequeos).filter(([, v]) => !v).map(([k]) => k);
+  fallidos.length ? mal(`reporte: falló ${fallidos.join("; ")} → ${JSON.stringify({ total: r.total, tipo, turno, periodo: r.periodo, picos: r.picos })}`)
+    : ok(`reporte de alertas: ${Object.keys(chequeos).length} chequeos (totales, comparación, turnos con feriado, zonas, calor, tiempos)`);
+  const f = await rep(", array['WhatsApp']");
+  f.total === 1 && f.total_anterior === null && f.por_tipo.find((t) => t.tipo === "Sistema").n === 0
+    ? ok("filtro por tipo y sin período de comparación") : mal(`filtro: ${JSON.stringify({ total: f.total, ant: f.total_anterior })}`);
+  const z = await rep(", null, null, array['Sin zona']");
+  z.total === 1 && z.por_zona.length === 1 ? ok("filtro por 'Sin zona'") : mal(`filtro zona: ${z.total} / ${z.por_zona.length}`);
+  await espera("período invertido se rechaza", () => db.query("select public.reporte_alertas('2024-12-31', '2024-12-01')"), true, /Período inválido/);
+});
+await como(U.direccion, async () => {
+  (await rep()).total === 4 ? ok("dirección puede ver el reporte") : mal("dirección no ve el reporte");
+});
+await como(U.opAlertas, async () => {
+  await espera("operador de alertas no puede ver el reporte", () => rep(), true, /no puede ver el reporte/);
+});
+await como(null, async () => {
+  await espera("sin sesión no puede llamar al reporte", () => rep(), true, /permission denied/);
+});
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));

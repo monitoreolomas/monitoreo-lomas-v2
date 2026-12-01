@@ -32,6 +32,18 @@
   --radio: 14px;
   --radio-chico: 9px;
   --mezcla: 12%;
+  /* Series de los gráficos (paleta validada para daltonismo, claro y oscuro) */
+  --serie-sistema: #257de0;
+  --serie-whatsapp: #00b894;
+  --serie-botmarket: #f47230;
+  --serie-sirena: #f2a600;
+  --serie-policia: #257de0;
+  --serie-ambulancia: #00b894;
+  --serie-bomberos: #ec4647;
+  --serie-vg: #6a4ce2;
+  --serie-secuencial: #257de0;
+  --grilla: #e7eaf0;
+  --eje: #c2c8d2;
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
   font-size: 15px;
   line-height: 1.45;
@@ -66,6 +78,17 @@
     --sombra-2: 0 0 0 1px rgb(255 255 255 / 2%);
     --sombra-3: 0 20px 50px rgb(0 0 0 / 55%);
     --mezcla: 18%;
+    --serie-sistema: #338ced;
+    --serie-whatsapp: #00a888;
+    --serie-botmarket: #e76624;
+    --serie-sirena: #d28e05;
+    --serie-policia: #338ced;
+    --serie-ambulancia: #00a888;
+    --serie-bomberos: #eb6263;
+    --serie-vg: #9887ef;
+    --serie-secuencial: #338ced;
+    --grilla: #222d42;
+    --eje: #3a4660;
   }
 }
 
