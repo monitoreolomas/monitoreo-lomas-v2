@@ -119,6 +119,8 @@ export function ReporteAlertas() {
 
 function Indicadores({ r }) {
   const comp = r.comparacion
+  // La base ya devuelve las zonas ordenadas de mayor a menor; "Sin zona" no cuenta como zona.
+  const zonaLider = r.por_zona.find((z) => z.zona !== 'Sin zona')
   return (
     <div className="indicadores">
       <Indicador
@@ -136,6 +138,14 @@ function Indicadores({ r }) {
         actual={r.promedio_diario}
         anterior={comp && r.total_anterior !== null ? r.total_anterior / comp.dias : null}
         aclaracion="alertas por día"
+      />
+      <Indicador
+        icono={IconoMapa}
+        etiqueta="Zona con más alertas"
+        valor={zonaLider && zonaLider.n > 0 ? zonaLider.zona : '—'}
+        actual={zonaLider?.n}
+        anterior={zonaLider?.n > 0 ? zonaLider.n_anterior : null}
+        aclaracion={zonaLider && zonaLider.n > 0 ? `${numero(zonaLider.n)} alertas · ${porcentaje(zonaLider.n, r.total)}` : ''}
       />
       <Indicador
         icono={Clock}
