@@ -38,7 +38,7 @@ y cómo está armado todo por dentro.
 
 | Qué | Dónde |
 |---|---|
-| Base de datos, usuarios, funciones y tareas | Supabase, proyecto `ckmmpbcktrepfiiycemj` (región São Paulo) — supabase.com → iniciar sesión → el proyecto |
+| Base de datos, usuarios, funciones y tareas | Supabase, proyecto `ckmmpbcktrepfiiycemj` (región East US · North Virginia) — supabase.com → iniciar sesión → el proyecto |
 | Código de las dos apps y de la base | GitHub, repositorio privado `monitoreolomas/monitoreo-lomas-v2` |
 | Código en la PC | `C:\Users\AD857964\proyectos\Monitoreo Lomas v2` (acceso directo en el Escritorio) |
 | Clave del chat (Gemini) | Google AI Studio (aistudio.google.com) |

@@ -52,7 +52,7 @@ Cómo funciona:
 
 ## Puesta en marcha de Supabase
 
-1. Crear el proyecto en la región **South America (São Paulo)**.
+1. Crear el proyecto (el actual está en **East US (North Virginia)**; si aparece **South America (São Paulo)**, conviene esa por cercanía).
 2. **Authentication → Sign In / Providers**:
    - desactivar *Allow new users to sign up* (las cuentas las crea solo el administrador);
    - en *Email*, desactivar *Confirm email* y subir el largo mínimo de contraseña a 12.

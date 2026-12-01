@@ -109,7 +109,7 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 
 ## Supabase
 
-- Proyecto `ckmmpbcktrepfiiycemj`, URL `https://ckmmpbcktrepfiiycemj.supabase.co`, región São Paulo.
+- Proyecto `ckmmpbcktrepfiiycemj`, URL `https://ckmmpbcktrepfiiycemj.supabase.co`, región East US (North Virginia, `us-east-1`): al crearlo no había otra disponible.
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
