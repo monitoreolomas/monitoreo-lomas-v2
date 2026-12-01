@@ -107,10 +107,11 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0009, históricos de alertas y Tarima,
+- Aplicado en el proyecto real: migraciones 0001–0009 y 0011 (la 0010 a confirmar), históricos de alertas y Tarima,
   usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
   panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
   Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
+  Función republicada con la 0011 (sirenas comparadas en la base) el 01/12/2026.
   Diagnóstico: `sync_ejecuciones` y, si está vacía, `net._http_response`.
 - Verificado desde afuera (01/12/2026): sin sesión, todas las tablas devuelven permission denied.
 
