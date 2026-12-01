@@ -358,8 +358,13 @@ function mensajeDeErrorDelModelo(e) {
   if (e.estado === 429) return 'El servicio del chat está saturado o llegó a su cupo gratuito. Probá en unos minutos.'
   if (e.estado === 401 || e.estado === 403) return 'La clave del chat no es válida. Avisale al administrador.'
   if (e.estado === 404 || e.estado === 400) return 'El modelo configurado no está disponible. Avisale al administrador (secretos CHAT_MODELO o CHAT_MODELO_ANALISIS).'
-  if (e.name === 'TimeoutError') return 'El chat tardó demasiado en responder. Probá de nuevo.'
-  return 'El chat no pudo responder. Probá de nuevo en un rato.'
+  if (e.estado === 500 || e.estado === 502 || e.estado === 503 || e.estado === 504) {
+    return `El modelo está saturado o no respondió (HTTP ${e.estado}). Probá de nuevo en unos minutos; si se repite, conviene usar un modelo Flash.`
+  }
+  if (e.name === 'TimeoutError' || e.name === 'AbortError') return 'El modelo tardó demasiado en responder. Probá de nuevo o usá un modelo más rápido (Flash).'
+  // Cualquier otro caso: se muestra el código para poder diagnosticarlo.
+  const codigo = e.estado ? `HTTP ${e.estado}` : `${e.name ?? 'Error'}: ${String(e.message ?? '').slice(0, 120)}`
+  return `El chat no pudo responder (${codigo}). Si se repite, pasale este mensaje al administrador.`
 }
 
 // ── Atención del pedido ─────────────────────────────────────────────────────

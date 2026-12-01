@@ -200,6 +200,12 @@ await prueba('modelo inexistente (404): avisa que hay que revisar CHAT_MODELO', 
   modeloSimulado([{ estado: 404 }])
   assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /CHAT_MODELO/)
 })
+await prueba('modelo saturado (503) y errores raros: el mensaje dice el código', async () => {
+  modeloSimulado([{ estado: 503 }])
+  assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /saturado.*HTTP 503/)
+  globalThis.fetch = async () => { throw new TypeError('fallo de red') }
+  assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /TypeError: fallo de red/)
+})
 await prueba('sin configurar: responde 500 sin llamar al modelo', async () => {
   const r = await C.atender(new Request('https://x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: '{}' }), { env: () => undefined, crearCliente: async () => baseSimulada() })
   assert.equal(r.status, 500)
