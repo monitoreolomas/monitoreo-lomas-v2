@@ -128,7 +128,8 @@ const TABLAS = {
 function consulta(tabla) {
   const p = new Proxy({}, {
     get(_, prop) {
-      if (prop === 'then') return (ok) => setTimeout(() => ok({ data: TABLAS[tabla] ?? [], error: null }), 150)
+      // Los polígonos llegan después que el reporte (como puede pasar en la base real).
+      if (prop === "then") return (ok) => setTimeout(() => ok({ data: TABLAS[tabla] ?? [], error: null }), tabla === "cgm" ? 1200 : 150)
       return () => p
     },
   })

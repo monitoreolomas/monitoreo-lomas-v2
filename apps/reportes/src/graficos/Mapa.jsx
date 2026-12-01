@@ -16,7 +16,15 @@ export function Mapa({ zonas, valores, activa, alActivar, texto = 'alertas' }) {
   const tt = useTooltip()
   const conForma = zonas.filter((z) => anillos(z.geojson).length)
   const puntos = conForma.flatMap((z) => anillos(z.geojson).flat())
-  if (!puntos.length) return null
+  // El contenedor se dibuja siempre, aunque los polígonos todavía no hayan llegado:
+  // así se mide su ancho y el mapa aparece en cuanto llegan (antes quedaba vacío).
+  if (!puntos.length) {
+    return (
+      <div ref={(el) => { ref.current = el; tt.contenedor.current = el }} className="lienzo">
+        <div className="vacio" style={{ padding: '60px 0' }}>Cargando el mapa…</div>
+      </div>
+    )
+  }
 
   const lons = puntos.map((p) => p[0])
   const lats = puntos.map((p) => p[1])
