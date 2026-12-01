@@ -337,18 +337,40 @@ await como(U.encAlertas, async () => {
     "hora pico 15": r.picos.hora === 15,
     "por día: 31 filas, el 26 con 2": r.por_dia.length === 31 && r.por_dia.find((d) => d.fecha === "2024-12-26").n === 2,
     "calor 7×24 con miércoles 15 h = 1": r.calor.length === 7 && r.calor[2][15] === 1,
-    "tiempos: 2 con dato, mediana de respuesta 200 s": r.tiempos.con_dato === 2 && r.tiempos.general.respuesta_mediana === 200,
     "categorías en el orden del catálogo": r.por_categoria.map((c) => c.categoria).join(",") === "Sirena,Policía,Ambulancia,Bomberos,Violencia de Género",
+    "sin la sección de tiempos (0012)": r.tiempos === undefined,
   };
   const fallidos = Object.entries(chequeos).filter(([, v]) => !v).map(([k]) => k);
   fallidos.length ? mal(`reporte: falló ${fallidos.join("; ")} → ${JSON.stringify({ total: r.total, tipo, turno, periodo: r.periodo, picos: r.picos })}`)
-    : ok(`reporte de alertas: ${Object.keys(chequeos).length} chequeos (totales, comparación, turnos con feriado, zonas, calor, tiempos)`);
+    : ok(`reporte de alertas: ${Object.keys(chequeos).length} chequeos (totales, comparación, turnos con feriado, zonas, calor)`);
+  // Vecinos por zona (0012): v2 Lomas, v3 Budge, v4 San José, v5 Turdera (los de la sección 0008).
+  const vz = Object.fromEntries(r.vecinos_por_zona.map((z) => [z.zona, z]));
+  r.vecinos_total === 4 && vz["Lomas de Zamora"].vecinos === 1 && vz["Lomas de Zamora"].cada_mil === 0
+    && vz.Banfield.vecinos === 0 && vz.Banfield.cada_mil === null && r.vecinos_por_zona.length === 14
+    ? ok("vecinos por zona: totales, tasa cada 1.000 y zonas sin vecinos sin tasa")
+    : mal(`vecinos por zona: ${JSON.stringify({ total: r.vecinos_total, lomas: vz["Lomas de Zamora"], banfield: vz.Banfield })}`);
+  r.cambios.subas.length === 0 && r.cambios.bajas.length === 0
+    ? ok("subas y bajas: con menos de 5 alertas no aparece nada") : mal(`cambios con pocos datos: ${JSON.stringify(r.cambios)}`);
   const f = await rep(", array['WhatsApp']");
   f.total === 1 && f.total_anterior === null && f.por_tipo.find((t) => t.tipo === "Sistema").n === 0
     ? ok("filtro por tipo y sin período de comparación") : mal(`filtro: ${JSON.stringify({ total: f.total, ant: f.total_anterior })}`);
   const z = await rep(", null, null, array['Sin zona']");
   z.total === 1 && z.por_zona.length === 1 ? ok("filtro por 'Sin zona'") : mal(`filtro zona: ${z.total} / ${z.por_zona.length}`);
   await espera("período invertido se rechaza", () => db.query("select public.reporte_alertas('2024-12-31', '2024-12-01')"), true, /Período inválido/);
+});
+// Subas y bajas: enero 2024 contra diciembre 2023.
+await db.exec(`insert into alertas (fecha, horario, tipo, categoria, cgm, origen)
+  select '2024-01-10', '10:00', 'Sistema', 'Policía', 'Turdera', 'historico' from generate_series(1, 6);
+  insert into alertas (fecha, horario, tipo, categoria, cgm, origen) values ('2023-12-10', '10:00', 'Sistema', 'Policía', 'Turdera', 'historico');
+  insert into alertas (fecha, horario, tipo, categoria, cgm, origen)
+  select '2023-12-11', '10:00', 'Sistema', 'Sirena', 'Banfield', 'historico' from generate_series(1, 5);`);
+await como(U.encAlertas, async () => {
+  const c = (await db.query("select public.reporte_alertas('2024-01-01', '2024-01-31', null, null, null, '2023-12-01', '2023-12-31') r")).rows[0].r.cambios;
+  const texto = (l) => l.map((x) => `${x.dimension}:${x.nombre}:${x.diferencia}`).join(",");
+  texto(c.subas) === "categoria:Policía:5,zona:Turdera:5" && texto(c.bajas) === "zona:Banfield:-5,categoria:Sirena:-5"
+    ? ok("subas y bajas: Turdera y Policía +5; Banfield y Sirena −5") : mal(`cambios: ${JSON.stringify(c)}`);
+  const sin = (await db.query("select public.reporte_alertas('2024-01-01', '2024-01-31') r")).rows[0].r.cambios;
+  sin === null ? ok("sin período de comparación no hay subas ni bajas") : mal(`cambios sin comparación: ${JSON.stringify(sin)}`);
 });
 await como(U.direccion, async () => {
   (await rep()).total === 4 ? ok("dirección puede ver el reporte") : mal("dirección no ve el reporte");

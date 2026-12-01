@@ -54,6 +54,33 @@ const percentil = (valores, p) => {
   return v[Math.floor(i)] + (v[Math.ceil(i)] - v[Math.floor(i)]) * (i - Math.floor(i))
 }
 
+// Vecinos inventados por zona (aprox. 42 mil en total) y subas/bajas como en la 0012.
+const VECINOS = Object.fromEntries(ZONAS.map((z, i) => [z, Math.round(PESO_ZONA[i] * 520 * (0.7 + azar() * 0.6))]))
+function vecinosYCambios(act, ant, zonasFiltro, categorias) {
+  const zonas = ZONAS.filter((z) => !zonasFiltro || zonasFiltro.includes(z))
+  const contarEn = (lista, clave, valor) => lista.filter((a) => a[clave] === valor).length
+  const vecinos_por_zona = zonas
+    .map((z) => {
+      const alertas = contarEn(act, 'zona', z)
+      return { zona: z, vecinos: VECINOS[z], alertas, cada_mil: Math.round((alertas * 10000) / VECINOS[z]) / 10 }
+    })
+    .sort((a, b) => b.cada_mil - a.cada_mil)
+  let cambios = null
+  if (ant) {
+    const todos = [
+      ...zonas.map((z) => ({ dimension: 'zona', nombre: z, n: contarEn(act, 'zona', z), n_anterior: contarEn(ant, 'zona', z) })),
+      ...categorias.map((c) => ({ dimension: 'categoria', nombre: c, n: contarEn(act, 'categoria', c), n_anterior: contarEn(ant, 'categoria', c) })),
+    ]
+      .map((c) => ({ ...c, diferencia: c.n - c.n_anterior }))
+      .filter((c) => Math.max(c.n, c.n_anterior) >= 5 && c.diferencia !== 0)
+    cambios = {
+      subas: todos.filter((c) => c.diferencia > 0).sort((a, b) => b.diferencia - a.diferencia).slice(0, 3),
+      bajas: todos.filter((c) => c.diferencia < 0).sort((a, b) => a.diferencia - b.diferencia).slice(0, 3),
+    }
+  }
+  return { vecinos_total: zonas.reduce((a, z) => a + VECINOS[z], 0), vecinos_por_zona, cambios }
+}
+
 function reporte({ p_desde, p_hasta, p_tipos, p_categorias, p_zonas, p_comp_desde, p_comp_hasta }) {
   const pasa = (a) => (!p_tipos || p_tipos.includes(a.tipo)) && (!p_categorias || p_categorias.includes(a.categoria)) && (!p_zonas || p_zonas.includes(a.zona))
   const dias = []
@@ -98,24 +125,7 @@ function reporte({ p_desde, p_hasta, p_tipos, p_categorias, p_zonas, p_comp_desd
       dow: pico(porDow, [1, 2, 3, 4, 5, 6, 7]),
       turno: pico(porTurno, ['Mañana', 'Tarde', 'Noche']),
     },
-    tiempos: {
-      con_dato: tiempos.length,
-      ultimo_dia_con_dato: tiempos.length ? tiempos[tiempos.length - 1].fecha : null,
-      general: {
-        respuesta_mediana: percentil(tiempos.map((a) => a.resp), 0.5),
-        respuesta_p90: percentil(tiempos.map((a) => a.resp), 0.9),
-        resolucion_mediana: percentil(tiempos.map((a) => a.resol), 0.5),
-        resolucion_p90: percentil(tiempos.map((a) => a.resol), 0.9),
-      },
-      por_categoria: CATEGORIAS.map((c) => {
-        const t = tiempos.filter((a) => a.categoria === c)
-        return {
-          categoria: c, n: t.length,
-          respuesta_mediana: percentil(t.map((a) => a.resp), 0.5), respuesta_p90: percentil(t.map((a) => a.resp), 0.9),
-          resolucion_mediana: percentil(t.map((a) => a.resol), 0.5), resolucion_p90: percentil(t.map((a) => a.resol), 0.9),
-        }
-      }).filter((c) => c.n),
-    },
+    ...vecinosYCambios(act, ant, p_zonas, CATEGORIAS),
     generado: new Date().toISOString(),
   }
 }

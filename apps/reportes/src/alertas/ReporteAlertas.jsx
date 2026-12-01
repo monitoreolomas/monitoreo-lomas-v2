@@ -1,18 +1,19 @@
-// Reporte de alertas (etapa 1): indicadores, tipo, categoría, evolución, día×hora,
-// turnos, hábiles vs fin de semana, zonas (ranking + mapa) y tiempos (histórico).
+// Reporte de alertas: indicadores, lo que cambió, tipo, categoría, evolución, día×hora,
+// turnos, hábiles vs fin de semana, zonas (ranking + mapa) y alertas cada 1.000 vecinos.
+// (Los tiempos de respuesta se quitaron el 01/12/2026: no los usan.)
 import { useMemo, useState } from 'react'
 import {
-  BellRing, CalendarDays, ChartNoAxesColumn, CircleExclamationPoint, Clock, Grid3x3, LoaderCircle, Map as IconoMapa,
-  Sun, Timer, Layers,
+  ArrowUpDown, BellRing, CalendarDays, ChartNoAxesColumn, CircleExclamationPoint, Clock, Grid3x3, LoaderCircle,
+  Map as IconoMapa, Sun, Layers, TrendingDown, TrendingUp, Users,
 } from 'lucide-react'
 import { calcularPeriodo, largoEnDias } from '@monitoreo/compartido/periodos.js'
 import { CATEGORIAS_ALERTA, TIPOS_ALERTA, apariencia } from '@monitoreo/compartido/apariencia.js'
 import { formatearFecha, diaDeLaSemana } from '@monitoreo/compartido/fechas.js'
-import { DIAS_LARGOS, diaMes, duracion, mesAnio, numero, numeroDecimal, porcentaje } from '@monitoreo/compartido/formatos.js'
+import { DIAS_LARGOS, diaMes, mesAnio, numero, numeroDecimal, porcentaje } from '@monitoreo/compartido/formatos.js'
 import { useCatalogosReporte, useFuncion } from '../datos.js'
 import { Multiseleccion, Restablecer, SelectorPeriodo } from '../filtros/Filtros.jsx'
 import { SinDatos, Tarjeta } from '../graficos/base.jsx'
-import { Barras } from '../graficos/Barras.jsx'
+import { Barras, Variacion } from '../graficos/Barras.jsx'
 import { Calor } from '../graficos/Calor.jsx'
 import { Columnas } from '../graficos/Columnas.jsx'
 import { Indicador } from '../graficos/Indicador.jsx'
@@ -89,13 +90,14 @@ export function ReporteAlertas() {
         <div className={`reporte-cuerpo ${cargando ? 'recargando' : ''}`}>
           <Indicadores r={r} />
           <div className="reporte-grilla">
+            <LoQueCambio r={r} />
             <PorTipo r={r} />
             <PorCategoria r={r} elegidas={f.categorias} />
             <Evolucion r={r} />
             <DiaHora r={r} />
             <Turnos r={r} />
             <Zonas r={r} zonas={catalogos?.zonas ?? []} activa={zonaActiva} alActivar={setZonaActiva} />
-            <Tiempos r={r} />
+            <VecinosPorZona r={r} />
           </div>
         </div>
       )}
@@ -316,54 +318,89 @@ function Zonas({ r, zonas, activa, alActivar }) {
   )
 }
 
-function Tiempos({ r }) {
-  const t = r.tiempos
+/** Zonas y categorías que más subieron y bajaron contra el período anterior. */
+function LoQueCambio({ r }) {
+  if (!r.cambios) return null
+  const { subas, bajas } = r.cambios
+  const fila = (c) => {
+    const { icono: Icono, color } = c.dimension === 'categoria' ? apariencia(CATEGORIAS_ALERTA, c.nombre) : { icono: IconoMapa }
+    return (
+      <li key={`${c.dimension}-${c.nombre}`} className="cambio">
+        <span className="cambio-nombre">
+          <Icono size={15} style={{ color: color ?? 'var(--texto-3)' }} />
+          <span>{c.nombre}</span>
+          <small>{c.dimension === 'categoria' ? 'categoría' : 'zona'}</small>
+        </span>
+        <span className="cambio-numeros">
+          <strong>{c.diferencia > 0 ? '+' : '−'}{numero(Math.abs(c.diferencia))}</strong>
+          <small>{numero(c.n_anterior)} → {numero(c.n)}</small>
+          <Variacion actual={c.n} anterior={c.n_anterior} compacta />
+        </span>
+      </li>
+    )
+  }
   return (
     <Tarjeta
-      titulo="Tiempos de respuesta y resolución"
-      subtitulo="Solo alertas del histórico de Novit (hasta el 30/11/2026): las cargadas a mano no registran tiempos"
-      icono={Timer}
+      titulo="Lo que cambió"
+      subtitulo={`Contra el ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)} · solo zonas y categorías con al menos 5 alertas`}
+      icono={ArrowUpDown}
       ancho="completo"
+      tabla={{
+        columnas: ['', 'Zona o categoría', 'Período anterior', 'Período actual', 'Diferencia'],
+        filas: [...subas, ...bajas].map((c) => [c.diferencia > 0 ? 'Subió' : 'Bajó', `${c.nombre} (${c.dimension === 'categoria' ? 'categoría' : 'zona'})`, numero(c.n_anterior), numero(c.n), numero(c.diferencia)]),
+      }}
     >
-      {t.con_dato === 0 ? (
-        <SinDatos texto="En este período no hay alertas con tiempos registrados. Elegí un período anterior al 01/12/2026 para verlos." />
+      {!subas.length && !bajas.length ? (
+        <SinDatos texto="No hubo cambios de peso contra el período anterior." />
       ) : (
-        <>
-          <div className="indicadores indicadores-chicos">
-            <Indicador etiqueta="Respuesta (mediana)" valor={duracion(t.general.respuesta_mediana)} aclaracion={`9 de cada 10: menos de ${duracion(t.general.respuesta_p90)}`} />
-            <Indicador etiqueta="Resolución (mediana)" valor={duracion(t.general.resolucion_mediana)} aclaracion={`9 de cada 10: menos de ${duracion(t.general.resolucion_p90)}`} />
-            <Indicador etiqueta="Alertas con tiempos" valor={numero(t.con_dato)} aclaracion={t.ultimo_dia_con_dato ? `último dato: ${formatearFecha(t.ultimo_dia_con_dato)}` : ''} />
+        <div className="cambios">
+          <div>
+            <h3 className="subtitulo-grafico cambios-titulo"><TrendingUp size={15} /> Más subieron</h3>
+            {subas.length ? <ul className="lista-cambios">{subas.map(fila)}</ul> : <p className="nota">Nada subió de forma notable.</p>}
           </div>
-          <div className="tabla-datos">
-            <table>
-              <thead>
-                <tr>
-                  <th>Categoría</th><th className="numerico">Alertas</th>
-                  <th className="numerico">Respuesta · mediana</th><th className="numerico">Respuesta · 9 de 10</th>
-                  <th className="numerico">Resolución · mediana</th><th className="numerico">Resolución · 9 de 10</th>
-                </tr>
-              </thead>
-              <tbody>
-                {t.por_categoria.map((c) => {
-                  const { icono: Icono, color } = apariencia(CATEGORIAS_ALERTA, c.categoria)
-                  return (
-                    <tr key={c.categoria}>
-                      <td><span className="celda-icono" style={{ '--c': color }}><Icono size={15} /> {c.categoria}</span></td>
-                      <td className="numerico">{numero(c.n)}</td>
-                      <td className="numerico">{duracion(c.respuesta_mediana)}</td>
-                      <td className="numerico">{duracion(c.respuesta_p90)}</td>
-                      <td className="numerico">{duracion(c.resolucion_mediana)}</td>
-                      <td className="numerico">{duracion(c.resolucion_p90)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div>
+            <h3 className="subtitulo-grafico cambios-titulo"><TrendingDown size={15} /> Más bajaron</h3>
+            {bajas.length ? <ul className="lista-cambios">{bajas.map(fila)}</ul> : <p className="nota">Nada bajó de forma notable.</p>}
           </div>
-          <p className="nota" style={{ margin: '10px 0 0' }}>
-            Mediana: la mitad de las alertas tardó menos que ese tiempo y la otra mitad, más. «9 de 10»: el 90 % tardó menos que eso.
+        </div>
+      )}
+    </Tarjeta>
+  )
+}
+
+/** Alertas cada 1.000 vecinos registrados en cada zona (uso del sistema en proporción). */
+function VecinosPorZona({ r }) {
+  const filas = r.vecinos_por_zona.filter((z) => z.vecinos > 0)
+  return (
+    <Tarjeta
+      titulo="Alertas cada 1.000 vecinos registrados"
+      subtitulo={`Muestra en qué zonas se usa más el sistema en proporción a sus usuarios. ${numero(r.vecinos_total)} vecinos activos registrados al ${formatearFecha(r.periodo.hasta)}.`}
+      icono={Users}
+      ancho="completo"
+      tabla={{
+        columnas: ['Zona', 'Vecinos registrados', 'Alertas', 'Cada 1.000 vecinos'],
+        filas: r.vecinos_por_zona.map((z) => [z.zona, numero(z.vecinos), numero(z.alertas), z.cada_mil === null ? '—' : numeroDecimal(z.cada_mil)]),
+      }}
+    >
+      {filas.length ? (
+        <div className="dos-columnas">
+          <Barras
+            filas={filas.map((z) => ({
+              clave: z.zona,
+              etiqueta: z.zona,
+              n: z.cada_mil,
+              textoValor: numeroDecimal(z.cada_mil),
+              textoDetalle: '',
+              textoExtra: `${numero(z.alertas)} / ${numero(z.vecinos)}`,
+            }))}
+          />
+          <p className="nota">
+            Por ejemplo, 25 significa 25 alertas por cada 1.000 vecinos con la app en esa zona. A la derecha: alertas / vecinos.
+            Se cuentan los vecinos activos que ya estaban registrados al final del período.
           </p>
-        </>
+        </div>
+      ) : (
+        <SinDatos texto="Todavía no hay vecinos sincronizados con zona." />
       )}
     </Tarjeta>
   )

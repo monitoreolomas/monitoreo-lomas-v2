@@ -16,7 +16,8 @@ export function Variacion({ actual, anterior, compacta = false }) {
 }
 
 /**
- * filas: [{ clave, etiqueta, icono?, color?, n, anterior? }]
+ * filas: [{ clave, etiqueta, icono?, color?, n, anterior?, textoValor?, textoDetalle? }]
+ * (textoValor y textoDetalle reemplazan la cantidad y el porcentaje, por ejemplo para una tasa).
  * total: para mostrar el porcentaje de cada fila.
  * activa / alActivar: resaltar una fila (se sincroniza con el mapa).
  */
@@ -41,12 +42,14 @@ export function Barras({ filas, total, color = 'var(--serie-secuencial)', activa
               {f.n > 0 && <span className="barra" style={{ width: `${(f.n / max) * 100}%`, background: f.color ?? color }} />}
             </span>
             <span className="barra-valor">
-              <strong>{numero(f.n)}</strong>
-              {conPorcentaje && total > 0 && <small>{porcentaje(f.n, total)}</small>}
+              <strong>{f.textoValor ?? numero(f.n)}</strong>
+              {f.textoDetalle !== undefined ? <small>{f.textoDetalle}</small> : conPorcentaje && total > 0 && <small>{porcentaje(f.n, total)}</small>}
             </span>
             {f.anterior !== undefined && f.anterior !== null && (
               <span className="barra-variacion"><Variacion actual={f.n} anterior={f.anterior} compacta /></span>
             )}
+            {/* textoExtra: va en la última columna, en lugar de la variación */}
+            {f.textoExtra && <span className="barra-variacion barra-extra">{f.textoExtra}</span>}
           </li>
         )
       })}

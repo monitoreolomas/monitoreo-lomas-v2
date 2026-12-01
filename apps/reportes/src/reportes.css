@@ -140,6 +140,29 @@
 .barra-valor strong { font-size: 0.9rem; font-weight: 650; }
 .barra-valor small { font-size: 0.75rem; color: var(--texto-3); }
 .barra-variacion { display: flex; justify-content: flex-end; }
+/* Lo que cambió y vecinos por zona */
+.cambios { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cambios-titulo { display: flex; align-items: center; gap: 6px; margin-top: 0; }
+.lista-cambios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cambio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+}
+.cambio-nombre { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.9rem; }
+.cambio-nombre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cambio-nombre small { color: var(--texto-3); font-size: 0.74rem; }
+.cambio-numeros { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.cambio-numeros strong { font-size: 1rem; font-weight: 700; }
+.cambio-numeros small { color: var(--texto-3); font-size: 0.78rem; white-space: nowrap; }
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .cambios, .dos-columnas { grid-template-columns: 1fr; } }
+.barra-extra { font-size: 0.76rem; color: var(--texto-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .segmentado + .barras { margin-top: 14px; }
 
 /* ── Segmentado y leyenda ─────────────────────────────────── */

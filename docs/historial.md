@@ -198,3 +198,14 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Migración 0011: `public.sincronizar_sirenas(jsonb)` (solo service_role). La función manda las
   sirenas (tráfico de entrada, gratis) y la base escribe solo las que cambiaron y da de baja las
   que ya no vienen; responde `{cambiadas, bajas}`. Prueba nueva: la función no lee ninguna tabla.
+
+## 13. Reporte de alertas: sin tiempos, con vecinos y "lo que cambió" (01/12/2026)
+
+- El mapa no se veía con datos reales: si el reporte llegaba antes que los polígonos, el mapa
+  se armaba sin medir su ancho y no se redibujaba. Corregido (el contenedor se dibuja siempre).
+- El usuario pidió quitar los tiempos de respuesta (no los usan) y eligió dos reemplazos:
+  · **Alertas cada 1.000 vecinos** por zona (vecinos activos registrados al final del período).
+  · **Lo que cambió**: hasta 3 subas y 3 bajas (zonas y categorías) contra el período anterior,
+    solo con al menos 5 alertas en alguno de los dos períodos (para no destacar 1 → 3).
+- Migración 0012: reemplaza `reporte_alertas` (misma firma) con `vecinos_total`,
+  `vecinos_por_zona` y `cambios`, sin `tiempos`. Los tiempos siguen guardados en `alertas`.
