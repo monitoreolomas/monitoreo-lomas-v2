@@ -1,3 +1,4 @@
+// @ts-nocheck  (código JavaScript sin tipos, para poder probarlo también con Node)
 // ════════════════════════════════════════════════════════════════════════════
 // Función de Supabase: sincronizar-novit
 // ════════════════════════════════════════════════════════════════════════════
