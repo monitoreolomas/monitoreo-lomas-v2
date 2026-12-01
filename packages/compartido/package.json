@@ -1,0 +1,16 @@
+{
+  "name": "@monitoreo/compartido",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Código común a las apps de carga y de reportes: sesión, login, fechas, CSV y estilos.",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

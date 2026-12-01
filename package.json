@@ -1,0 +1,14 @@
+{
+  "name": "monitoreo-lomas-v2",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "carga": "npm run dev -w apps/carga",
+    "build:carga": "npm run build -w apps/carga",
+    "probar": "node --test packages/compartido/pruebas/"
+  }
+}

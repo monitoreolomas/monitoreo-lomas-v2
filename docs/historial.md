@@ -112,3 +112,17 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   Escritorio está redirigido a OneDrive y OneDrive no permite excluir carpetas (problema con
   `node_modules`). Acceso directo en el Escritorio.
 - Primer commit `3732d44` (01/12/2026). Repositorio de GitHub todavía sin crear.
+
+## 8. App de carga (01/12/2026)
+
+- Un solo repo con npm workspaces: `apps/carga`, `packages/compartido` (sesión, login, cambio
+  de contraseña, fechas en hora Argentina, CSV, estilos) y más adelante `apps/reportes`.
+  React 19 + Vite 8. Navegación con `#/...` (no hace falta configurar redirecciones en Cloudflare).
+- Criterios tomados sin consultar (a confirmar con el usuario):
+  - Zona obligatoria en las alertas (la base la permite vacía por el histórico).
+  - Número de cámara obligatorio si "se ve por cámara" es Sí (la base no lo exige).
+  - Al guardar una alerta se conserva el tipo elegido (suelen cargarse varias seguidas).
+  - Aviso (no bloqueo) si la fecha no es hoy o si hay una carga parecida a ≤15 minutos.
+  - CSV separado por punto y coma, para que Excel en español lo abra bien con doble clic.
+- La carga no pide la fila guardada de vuelta: quien carga solo lee el mes en curso y un
+  insert con fecha del mes anterior fallaría al devolverla (RLS de select).

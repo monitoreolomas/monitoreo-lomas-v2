@@ -10,6 +10,8 @@ Hosting: Cloudflare Pages.
 ## Estructura
 
 ```
+apps/carga/               App de carga de alertas y novedades de Tarima (React + Vite)
+packages/compartido/      Código común: sesión, login, cambio de contraseña, fechas, CSV, estilos
 scripts/bajada-alertas/   Bajada histórica única de alertas desde Novit a CSV
 scripts/importar-tarima/  Conversión del histórico de Tarima (Google Sheet) a CSV
 supabase/migrations/      Tablas, catálogos, roles y permisos (se aplican en orden)
@@ -17,7 +19,27 @@ supabase/importacion/     Importación del histórico de alertas
 supabase/pruebas/         Prueba de las migraciones y permisos en un Postgres local
 ```
 
-A medida que avance el proyecto se suman `apps/carga/`, `apps/reportes/` y `packages/compartido/`.
+Más adelante se suma `apps/reportes/`.
+
+## App de carga
+
+Para probarla en la PC (requiere Node 20 o superior):
+
+1. En `apps/carga/`, copiar `.env.example` como `.env` y completar
+   `VITE_SUPABASE_PUBLISHABLE_KEY` con la clave publishable (Supabase → Project Settings →
+   API Keys; empieza con `sb_publishable_`).
+2. Desde la carpeta raíz del proyecto: `npm install` (solo la primera vez) y `npm run carga`.
+3. Abrir `http://localhost:5173` e ingresar con el usuario (sin `@monitoreo-lomas.local`).
+
+Pruebas de las funciones comunes (fechas, CSV, permisos, contraseñas): `npm run probar`.
+
+Cómo funciona:
+- Cada persona ve solo los módulos de su rol; si tiene uno solo, entra directo.
+- Con `debe_cambiar_clave = true` en su perfil, la app le pide una contraseña nueva antes de seguir.
+- Antes de guardar muestra un resumen y avisa si la fecha no es hoy o si ya hay una carga
+  parecida (misma categoría y zona/comisaría, a 15 minutos o menos).
+- Debajo, lo cargado hoy y en el mes (las anuladas por el admin aparecen tachadas y no
+  suman), con exportación a CSV (separado por punto y coma, para Excel en español).
 
 ## Puesta en marcha de Supabase
 

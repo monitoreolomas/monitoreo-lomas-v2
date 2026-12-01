@@ -118,10 +118,15 @@ Pendiente del usuario:
   (`git remote add origin ...` + `git push -u origin main`). Crear cuenta de Cloudflare.
 - Re-exportar el 30/11/2026 completo de Novit y reimportarlo (la huella evita duplicados).
 
+Hecho (01/12/2026): **app de carga** (`apps/carga` + `packages/compartido`, npm workspaces,
+React 19 + Vite 8): login con usuario, cambio de contraseña obligatorio, módulos según rol,
+formularios con confirmación y aviso de posibles duplicados, listado hoy/mes con CSV.
+Compila y pasan las pruebas de `npm run probar`; **falta probarla con un usuario real**
+(el usuario tiene que crear `apps/carga/.env` con la clave publishable).
+
 Próximos pasos de desarrollo:
-1. **App de carga** (siguiente). Primero: estructura del repo (apps/carga, apps/reportes,
-   packages/compartido), login con usuario, cambio de contraseña obligatorio, elección de
-   módulo según rol, formularios con confirmación, listado del día y del mes.
+1. Probar la app de carga con el usuario del admin (alerta, Tarima con "Otros", cámara,
+   fecha de ayer, duplicado, CSV) y ajustar.
 2. Tareas automáticas de vecinos y sirenas (Edge Functions + pg_cron), con `sync_ejecuciones`.
 3. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
 4. Chat.
