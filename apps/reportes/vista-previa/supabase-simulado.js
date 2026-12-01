@@ -329,6 +329,12 @@ export const supabase = {
       const fin = sumar(`${hoy.slice(0, 8)}01`, -1)
       const r = reporte({ p_desde: ini, p_hasta: fin })
       const z = r.por_zona[0]
+      if (body.analisis) {
+        const t = reporteTarima({ p_desde: ini, p_hasta: fin, p_comp_desde: sumar(ini, -31), p_comp_hasta: sumar(ini, -1) })
+        const c = t.por_comisaria[0]
+        return ok({ data: { modo: 'analisis', respuesta: `## Resumen\nEntre el ${ini.split('-').reverse().join('/')} y el ${fin.split('-').reverse().join('/')} hubo **${t.total} novedades** (vista previa), con un índice de riesgo de **${String(t.riesgo.indice).replace('.', ',')}**.\n## Puntos críticos\n- **${c.comisaria}** concentra ${c.n} novedades.\n- La franja de las ${t.picos.hora} h es la de más actividad.\n- Solo el ${Math.round((t.camara.con / (t.camara.con + t.camara.sin)) * 100)} % de los hechos se vio por cámara.\n## Posibles causas\n- Podría deberse a mayor circulación en horario comercial (hipótesis a verificar).\n## Plan de acción\n1. **Alta**: reforzar la presencia en la zona de ${c.zona} entre las ${t.picos.hora} y las ${t.picos.hora + 2} h.\n2. **Media**: revisar la cobertura de cámaras de ${c.comisaria}.\n3. **Baja**: seguimiento semanal de Robo y Hurto.\n## Qué medir\n- Novedades de ${c.comisaria} y % vistas por cámara el mes siguiente.\nEstas acciones son sugerencias para evaluar con el equipo.`,
+          consultas: [{ herramienta: 'consultar_tarima', desde: ini, hasta: fin, error: null }, { herramienta: 'consultar_tarima', desde: ini, hasta: fin, error: null }] }, error: null })
+      }
       const respuesta = pregunta.includes('sirena')
         ? `Ahora hay **${SIRENAS.filter((s) => !s.online).length} sirenas offline** de ${SIRENAS.length} (vista previa).`
         : `Entre el ${ini.split('-').reverse().join('/')} y el ${fin.split('-').reverse().join('/')} hubo **${r.total.toLocaleString('es-AR')} alertas**.\n- La zona con más alertas fue **${z.zona}** (${z.n.toLocaleString('es-AR')}).\n- La categoría principal fue ${r.por_categoria.sort((x, y) => y.n - x.n)[0].categoria}.`

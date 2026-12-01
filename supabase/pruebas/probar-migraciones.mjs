@@ -488,6 +488,14 @@ await como(U.admin, async () => {
 const textoGuardado = (await db.query("select column_name from information_schema.columns where table_name = 'chat_uso'")).rows.map((x) => x.column_name);
 !textoGuardado.some((c) => /texto|pregunta|contenido|mensaje/.test(c)) ? ok("no se guarda el texto de las preguntas") : mal(`columnas: ${textoGuardado}`);
 
+console.log("\nChat: modo análisis (0017):");
+await como(U.encTarima, async () => {
+  for (let i = 0; i < 10; i++) await db.query("select public.chat_registrar_consulta(true)");
+  await espera("el análisis número 11 en una hora se corta", () => db.query("select public.chat_registrar_consulta(true)"), true, /límite de análisis/);
+  const r = (await db.query("select public.chat_registrar_consulta() r")).rows[0].r;
+  r.tarima === true && r.alertas === false ? ok("las preguntas comunes siguen con su propio límite") : mal(`chat común tras análisis: ${JSON.stringify(r)}`);
+});
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));

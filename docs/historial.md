@@ -264,3 +264,17 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Migración 0016: `chat_registrar_consulta()` (permisos + límite 40/hora y 200/día por persona);
   `chat_uso` guarda solo cuándo se preguntó, nunca el texto. La conversación no se guarda.
 - Pruebas: `supabase/pruebas/probar-chat.mjs` (modelo y base simulados).
+
+## 18. Chat por módulo y modo análisis (01/12/2026)
+
+- Pedidos del usuario: que el chat haga análisis profundos con plan de acción, y que responda
+  solo sobre el módulo abierto (en Alertas no se pregunta por Tarima y viceversa), para no
+  confundir al chat ni al usuario. Se eligió un **botón "Análisis"** (más predecible que detectarlo).
+- Modo análisis: hasta 8 consultas, respuesta con secciones fijas (Resumen, Puntos críticos,
+  Posibles causas como hipótesis, Plan de acción con prioridad, Qué medir) y aclaración de que
+  las acciones son sugerencias. Modelo propio (`CHAT_MODELO_ANALISIS`, el usuario vio
+  `gemini-4-hydrogen` en AI Studio) y límite propio (10/hora, 30/día; migración 0017).
+  Cerca de los 85 s se le pide responder con lo juntado (la función tiene 150 s).
+- Por módulo: la app manda `modulo`; la función da solo esas herramientas y las instrucciones
+  dicen que lo otro se consulta desde el otro módulo. En el inicio no hay chat; al cambiar de
+  módulo la conversación se borra.

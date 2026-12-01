@@ -60,9 +60,9 @@ function modeloSimulado(guion) {
 }
 const llamada = (nombre, args) => ({ content: null, tool_calls: [{ id: `c${Math.random()}`, type: 'function', function: { name: nombre, arguments: JSON.stringify(args) } }] })
 
-const ENV = { CHAT_CLAVE: 'clave', CHAT_MODELO: 'modelo-de-prueba', SUPABASE_URL: 'u', SUPABASE_ANON_KEY: 'k' }
-const pedir = (db, mensajes, token = 'jwt-de-prueba') =>
-  C.atender(new Request('https://x/functions/v1/chat-datos', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ mensajes }) }), {
+const ENV = { CHAT_CLAVE: 'clave', CHAT_MODELO: 'modelo-rapido', CHAT_MODELO_ANALISIS: 'modelo-potente', SUPABASE_URL: 'u', SUPABASE_ANON_KEY: 'k' }
+const pedir = (db, mensajes, token = 'jwt-de-prueba', extra = { modulo: 'alertas' }) =>
+  C.atender(new Request('https://x/functions/v1/chat-datos', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ mensajes, ...extra }) }), {
     env: (n) => ENV[n],
     crearCliente: async () => db,
     ahora: () => new Date('2026-12-15T15:00:00Z'),
@@ -99,7 +99,7 @@ await prueba('encargado de alertas: no recibe la herramienta de Tarima y si el m
   const nombres = pedidosAlModelo[0].tools.map((t) => t.function.name)
   assert.ok(!nombres.includes('consultar_tarima'), nombres.join(','))
   assert.ok(nombres.includes('consultar_alertas'))
-  assert.equal(r.consultas[0].error, 'Herramienta no disponible para este usuario.')
+  assert.equal(r.consultas[0].error, 'Esa consulta no está disponible en este módulo.')
   assert.ok(!db.llamadas.some((l) => l.nombre === 'reporte_tarima'))
 })
 await prueba('las sirenas llegan al modelo sin direcciones ni identificadores', async () => {
@@ -125,7 +125,6 @@ await prueba('el modelo pide alertas, la función consulta la base con esos filt
   assert.deepEqual(r.consultas, [{ herramienta: 'consultar_alertas', desde: '2026-11-01', hasta: '2026-11-30', error: null }])
   const sistema = pedidosAlModelo[0].messages[0].content
   assert.match(sistema, /Hoy es martes 2026-12-15/)
-  assert.match(sistema, /alertas, vecinos registrados, sirenas y novedades de Tarima./)
   assert.ok(!pedidosAlModelo[1].messages.find((m) => m.role === 'tool').content.includes('"serie"'), 'sin serie diaria si no se pide')
 })
 await prueba('sólo se mandan los últimos mensajes y recortados', async () => {
@@ -134,6 +133,60 @@ await prueba('sólo se mandan los últimos mensajes y recortados', async () => {
   await pedir(baseSimulada(), [...largos, { role: 'user', content: 'última' }])
   const enviados = pedidosAlModelo[0].messages.filter((m) => m.role !== 'system')
   assert.ok(enviados.length <= 12 && enviados.every((m) => m.content.length <= 1500))
+})
+
+console.log('\nMódulos:')
+await prueba('en Alertas, la dirección solo recibe herramientas de alertas, vecinos y sirenas', async () => {
+  modeloSimulado([{ content: 'ok' }])
+  await pedir(baseSimulada(), pregunta('hola'), 'jwt', { modulo: 'alertas' })
+  const nombres = pedidosAlModelo[0].tools.map((t) => t.function.name).sort()
+  assert.deepEqual(nombres, ['consultar_alertas', 'consultar_sirenas', 'consultar_vecinos'])
+  assert.match(pedidosAlModelo[0].messages[0].content, /módulo Alertas/)
+})
+await prueba('en Tarima, solo la herramienta de Tarima, y si piden alertas se rechaza', async () => {
+  modeloSimulado([llamada('consultar_alertas', { desde: '2026-12-01', hasta: '2026-12-15' }), { content: 'Eso se consulta desde Alertas.' }])
+  const db = baseSimulada()
+  const r = await (await pedir(db, pregunta('¿cuántas alertas hubo?'), 'jwt', { modulo: 'tarima' })).json()
+  assert.deepEqual(pedidosAlModelo[0].tools.map((t) => t.function.name), ['consultar_tarima'])
+  assert.match(pedidosAlModelo[0].messages[0].content, /desde el módulo Alertas/)
+  assert.ok(!db.llamadas.some((l) => l.nombre === 'reporte_alertas'))
+  assert.equal(r.consultas[0].error, 'Esa consulta no está disponible en este módulo.')
+})
+await prueba('un encargado de alertas no puede usar el chat de Tarima', async () => {
+  const r = await pedir(baseSimulada({ rol: 'encargado_alertas', alertas: true, tarima: false }), pregunta('hola'), 'jwt', { modulo: 'tarima' })
+  assert.equal(r.status, 403)
+})
+await prueba('sin módulo responde 400', async () => {
+  assert.equal((await pedir(baseSimulada(), pregunta('hola'), 'jwt', {})).status, 400)
+})
+
+console.log('\nModo análisis:')
+await prueba('usa el modelo de análisis, su límite y las instrucciones de diagnóstico', async () => {
+  modeloSimulado([{ content: '## Resumen\nok' }])
+  const db = baseSimulada()
+  const r = await (await pedir(db, pregunta('analizá Tarima'), 'jwt', { modulo: 'tarima', analisis: true })).json()
+  assert.equal(pedidosAlModelo[0].model, 'modelo-potente')
+  assert.deepEqual(db.llamadas.find((l) => l.nombre === 'chat_registrar_consulta').params, { p_analisis: true })
+  assert.match(pedidosAlModelo[0].messages[0].content, /Modo ANÁLISIS/)
+  assert.match(pedidosAlModelo[0].messages[0].content, /## Plan de acción/)
+  assert.equal(r.modo, 'analisis')
+})
+await prueba('las preguntas comunes usan el modelo rápido y no traen las instrucciones de análisis', async () => {
+  modeloSimulado([{ content: 'ok' }])
+  const db = baseSimulada()
+  await pedir(db, pregunta('hola'))
+  assert.equal(pedidosAlModelo[0].model, 'modelo-rapido')
+  assert.deepEqual(db.llamadas.find((l) => l.nombre === 'chat_registrar_consulta').params, { p_analisis: false })
+  assert.ok(!/Modo ANÁLISIS/.test(pedidosAlModelo[0].messages[0].content))
+})
+await prueba('si el modelo no deja de consultar, en la última ronda se le pide responder sin herramientas', async () => {
+  const consultar = () => llamada('consultar_sirenas', {})
+  modeloSimulado([consultar(), consultar(), consultar(), consultar(), { content: 'Respuesta con lo que hay.' }])
+  const r = await (await pedir(baseSimulada(), pregunta('sirenas'))).json()
+  const ultimo = pedidosAlModelo[pedidosAlModelo.length - 1]
+  assert.equal(ultimo.tools, undefined)
+  assert.match(ultimo.messages[ultimo.messages.length - 1].content, /respondé ahora/)
+  assert.equal(r.respuesta, 'Respuesta con lo que hay.')
 })
 
 console.log('\nErrores del proveedor:')

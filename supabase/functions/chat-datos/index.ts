@@ -8,11 +8,14 @@
 //     sesión de quien pregunta, así que rigen sus permisos (RLS y rol).
 //   · Las herramientas devuelven totales y agrupaciones, nunca registros de personas
 //     (de las sirenas no se mandan direcciones ni identificadores).
-//   · Límite de uso por persona: public.chat_registrar_consulta() (migración 0016).
+//   · Límite de uso por persona: public.chat_registrar_consulta(analisis) (migraciones 0016 y 0017).
+//   · Responde solo sobre el módulo abierto (alertas o tarima), para no mezclar datos.
+//   · Modo análisis: más consultas, respuesta con diagnóstico y plan de acción.
 //
 // Secretos (Supabase → Edge Functions → Secrets):
 //   CHAT_CLAVE    clave del proveedor (hoy, Google AI Studio)
-//   CHAT_MODELO   modelo, por ejemplo gemini-3.8-flash
+//   CHAT_MODELO   modelo para preguntas puntuales (un Flash: rápido y con más cupo)
+//   CHAT_MODELO_ANALISIS  opcional: modelo más potente para el botón "Análisis" (si falta, usa CHAT_MODELO)
 //   CHAT_URL      opcional; por defecto, el endpoint compatible con OpenAI de Gemini
 // Cualquier proveedor con formato "chat completions" de OpenAI sirve (Groq, OpenRouter...):
 // se cambian los tres secretos y listo.
@@ -21,6 +24,8 @@
 
 const URL_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 const MAXIMO_RONDAS = 5
+const MAXIMO_RONDAS_ANALISIS = 8
+const TIEMPO_PARA_CERRAR = 85000 // ms: después de esto, el modelo responde con lo que juntó
 const MAXIMO_MENSAJES = 12
 const MAXIMO_CARACTERES = 1500
 const ZONA = 'America/Argentina/Buenos_Aires'
@@ -276,21 +281,42 @@ export async function ejecutar(nombre, args, db, hoy) {
 }
 
 // ── Indicaciones para el modelo ─────────────────────────────────────────────
-export function instrucciones(permisos, hoy) {
+const MODULOS = {
+  alertas: { nombre: 'Alertas', alcance: 'alertas (Sistema, WhatsApp, Botmarket), vecinos registrados en la app y sirenas', otro: 'Tarima' },
+  tarima: { nombre: 'Tarima', alcance: 'novedades de Tarima (Centro de Operaciones)', otro: 'Alertas (alertas, vecinos y sirenas)' },
+}
+
+const INSTRUCCIONES_ANALISIS = `
+Modo ANÁLISIS: te piden un diagnóstico con plan de acción.
+1. Antes de escribir, juntá datos con varias consultas: el período pedido (o el mes anterior completo si no dice) comparado con el período anterior equivalente, y pedí el detalle que haga falta (por_hora, por_dia_semana y el cruce por categoría). No repitas consultas iguales.
+2. Respondé con estas secciones, en este orden, con títulos en una línea propia que empiece con "## ":
+## Resumen
+2 o 3 oraciones: qué pasó en el período y cómo se compara.
+## Puntos críticos
+De 3 a 5, ordenados por importancia. Cada uno con su cifra y su variación (por ejemplo: "Cria 5ta: 90 novedades, +32,4 % contra el mes anterior").
+## Posibles causas
+Hipótesis a verificar, siempre aclaradas como hipótesis ("podría deberse a…"). No afirmes causas que los datos no muestran.
+## Plan de acción
+De 3 a 6 acciones concretas, cada una con prioridad (Alta, Media o Baja), dónde y cuándo aplica (zona, comisaría, franja horaria o día) y qué problema ataca.
+## Qué medir
+Qué indicadores revisar el mes siguiente para saber si las acciones funcionaron.
+3. Las acciones son sugerencias para que las evalúe el equipo: no conocés los recursos, patrullajes ni el contexto del territorio. Decilo en una línea al final.
+4. Cada cifra tiene que salir de una consulta. Si un dato tiene limitaciones (por ejemplo, cámara sin dato antes de sep-2025, pocos casos), mencionalo.`
+
+export function instrucciones(alcance, hoy, modulo, analisis = false) {
   const ref = periodosDeReferencia(hoy)
-  const acceso =
-    permisos.alertas && permisos.tarima ? 'alertas, vecinos registrados, sirenas y novedades de Tarima'
-      : permisos.alertas ? 'alertas, vecinos registrados y sirenas'
-        : 'novedades de Tarima'
+  const m = MODULOS[modulo]
   return `Sos el asistente de datos de Monitoreo Lomas (Municipio de Lomas de Zamora, Buenos Aires).
-Respondés en castellano rioplatense (vos), claro y breve, a personal municipal que no es técnico.
+Respondés en castellano rioplatense (vos), claro, a personal municipal que no es técnico.
+
+Estás dentro del módulo ${m.nombre}: solo respondés sobre ${m.alcance}.
+Si preguntan por ${m.otro}, no respondas sobre eso: explicá con amabilidad que se consulta desde el módulo ${modulo === 'alertas' ? 'Tarima' : 'Alertas'} (con el botón "Preguntar" de ese reporte), así no se mezclan los datos.
 
 Hoy es ${diaSemana(hoy)} ${hoy}. Períodos ya calculados (usalos tal cual):
 ${JSON.stringify(ref)}
 
 Reglas:
 - Usá SIEMPRE las herramientas para obtener números. Nunca inventes, estimes ni redondees cifras que no vinieron de una herramienta. Si el dato no está, decilo.
-- Tenés acceso a: ${acceso}.${permisos.tarima ? '' : ' Si preguntan por Tarima, explicá que su usuario no tiene ese reporte habilitado.'}${permisos.alertas ? '' : ' Si preguntan por alertas, vecinos o sirenas, explicá que su usuario no tiene ese reporte habilitado.'}
 - No hay datos de personas (nombres, DNI, direcciones, teléfonos) ni registros individuales: solo totales y agrupaciones. Si los piden, explicá que no están disponibles.
 - Si la pregunta no dice el período, usá el mes en curso y aclaralo. Siempre mencioná el período usado (en formato DD/MM/AAAA).
 - Para "subió/bajó", "comparado con" o "más que el mes pasado", pedí el período de comparación (por ejemplo, mes en curso contra mismo_tramo_mes_anterior).
@@ -304,17 +330,19 @@ Definiciones:
 - Vecinos: "registrados" son las cuentas activas dadas de alta hasta el final del período; "altas" son las cuentas creadas en el período.
 
 Formato:
-- Respuesta corta: 1 a 6 oraciones, o una lista breve con "- ". Podés usar **negrita** para la cifra principal.
-- Números con punto de miles y coma decimal (1.234; 12,5 %). Sin tablas largas ni código.`
+${analisis
+    ? '- Usá las secciones del modo análisis. Listas con "- " o "1. ". **Negrita** para las cifras clave.'
+    : '- Respuesta corta: 1 a 6 oraciones, o una lista breve con "- ". Podés usar **negrita** para la cifra principal. Si la pregunta pide un diagnóstico o un plan, sugerí usar el botón "Análisis".'}
+- Números con punto de miles y coma decimal (1.234; 12,5 %). Sin tablas ni código.${analisis ? `\n${INSTRUCCIONES_ANALISIS}` : ''}`
 }
 
 // ── Modelo ──────────────────────────────────────────────────────────────────
-async function llamarModelo(env, mensajes, herramientas) {
+async function llamarModelo(env, mensajes, herramientas, { modelo, temperatura, espera }) {
   const res = await fetch(env('CHAT_URL') || URL_GEMINI, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('CHAT_CLAVE')}` },
-    body: JSON.stringify({ model: env('CHAT_MODELO'), messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: 0.2 }),
-    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ model: modelo, messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: temperatura }),
+    signal: AbortSignal.timeout(espera),
   })
   const texto = await res.text()
   if (!res.ok) {
@@ -329,7 +357,7 @@ async function llamarModelo(env, mensajes, herramientas) {
 function mensajeDeErrorDelModelo(e) {
   if (e.estado === 429) return 'El servicio del chat está saturado o llegó a su cupo gratuito. Probá en unos minutos.'
   if (e.estado === 401 || e.estado === 403) return 'La clave del chat no es válida. Avisale al administrador.'
-  if (e.estado === 404 || e.estado === 400) return 'El modelo configurado no está disponible. Avisale al administrador (secreto CHAT_MODELO).'
+  if (e.estado === 404 || e.estado === 400) return 'El modelo configurado no está disponible. Avisale al administrador (secretos CHAT_MODELO o CHAT_MODELO_ANALISIS).'
   if (e.name === 'TimeoutError') return 'El chat tardó demasiado en responder. Probá de nuevo.'
   return 'El chat no pudo responder. Probá de nuevo en un rato.'
 }
@@ -344,14 +372,21 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
   if (!token) return responder(401, { error: 'Iniciá sesión para usar el chat.' })
   const db = await crearCliente(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY') || env('CLAVE_PUBLICA'), token)
 
+  const cuerpo = await req.json().catch(() => ({}))
+  const modulo = cuerpo.modulo
+  const analisis = cuerpo.analisis === true
+  if (!MODULOS[modulo]) return responder(400, { error: 'Falta el módulo (alertas o tarima).' })
+
   // Permisos y límite de uso (corre con la sesión del usuario).
-  const { data: permisos, error: errorPermisos } = await db.rpc('chat_registrar_consulta')
+  const { data: permisos, error: errorPermisos } = await db.rpc('chat_registrar_consulta', { p_analisis: analisis })
   if (errorPermisos) {
     const sinSesion = /jwt|token|401/i.test(errorPermisos.message)
     return responder(sinSesion ? 401 : 403, { error: sinSesion ? 'La sesión venció. Volvé a iniciar sesión.' : errorPermisos.message })
   }
+  // El chat solo ve el módulo abierto (y solo si el usuario tiene ese reporte).
+  const alcance = { alertas: modulo === 'alertas' && permisos.alertas, tarima: modulo === 'tarima' && permisos.tarima }
+  if (!alcance.alertas && !alcance.tarima) return responder(403, { error: 'Tu usuario no tiene habilitado este reporte.' })
 
-  const cuerpo = await req.json().catch(() => ({}))
   const historial = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : [])
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-MAXIMO_MENSAJES)
@@ -367,16 +402,26 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
   }
 
   const hoy = hoyAR(ahora())
-  const herramientas = definirHerramientas(permisos, cat)
-  const mensajes = [{ role: 'system', content: instrucciones(permisos, hoy) }, ...historial]
+  const herramientas = definirHerramientas(alcance, cat)
+  const mensajes = [{ role: 'system', content: instrucciones(alcance, hoy, modulo, analisis) }, ...historial]
   const consultas = []
+  const opciones = analisis
+    ? { modelo: env('CHAT_MODELO_ANALISIS') || env('CHAT_MODELO'), temperatura: 0.3, espera: 60000 }
+    : { modelo: env('CHAT_MODELO'), temperatura: 0.2, espera: 45000 }
+  const rondas = analisis ? MAXIMO_RONDAS_ANALISIS : MAXIMO_RONDAS
+  const inicio = Date.now()
 
   try {
-    for (let ronda = 0; ronda < MAXIMO_RONDAS; ronda++) {
-      const m = await llamarModelo(env, mensajes, herramientas)
+    for (let ronda = 0; ronda < rondas; ronda++) {
+      // Cerca del límite de la función (150 s), se le pide que responda con lo que ya tiene.
+      const apurado = ronda === rondas - 1 || Date.now() - inicio > TIEMPO_PARA_CERRAR
+      if (apurado && consultas.length) {
+        mensajes.push({ role: 'user', content: 'Con los datos que ya consultaste, respondé ahora (no hagas más consultas).' })
+      }
+      const m = await llamarModelo(env, mensajes, apurado && consultas.length ? [] : herramientas, opciones)
       const llamadas = m.tool_calls ?? []
       if (!llamadas.length) {
-        return responder(200, { respuesta: (m.content ?? '').trim() || 'No encontré una respuesta. Probá reformular la pregunta.', consultas })
+        return responder(200, { respuesta: (m.content ?? '').trim() || 'No encontré una respuesta. Probá reformular la pregunta.', consultas, modo: analisis ? 'analisis' : 'pregunta' })
       }
       mensajes.push({ role: 'assistant', content: m.content ?? null, tool_calls: llamadas })
       for (const ll of llamadas) {
@@ -384,7 +429,7 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
         try { args = JSON.parse(ll.function?.arguments || '{}') } catch { /* argumentos inválidos */ }
         const nombre = ll.function?.name
         const permitida = herramientas.some((h) => h.function.name === nombre)
-        const resultado = permitida ? await ejecutar(nombre, args, db, hoy) : { error: 'Herramienta no disponible para este usuario.' }
+        const resultado = permitida ? await ejecutar(nombre, args, db, hoy) : { error: 'Esa consulta no está disponible en este módulo.' }
         consultas.push({ herramienta: nombre, desde: args.desde ?? null, hasta: args.hasta ?? null, error: resultado.error ?? null })
         mensajes.push({ role: 'tool', tool_call_id: ll.id, content: JSON.stringify(resultado) })
       }

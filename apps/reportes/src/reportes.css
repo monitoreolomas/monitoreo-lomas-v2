@@ -371,3 +371,13 @@
   .chat-boton { padding: 0 14px; }
 }
 @media print { .chat, .chat-boton { display: none !important; } }
+.chat-modo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--borde); }
+.chat-modo small { color: var(--texto-3); font-size: 0.76rem; }
+.chat-modo .segmento button { height: 28px; padding: 0 10px; font-size: 0.82rem; }
+.chat-mensaje h4 { margin: 10px 0 4px; font-size: 0.9rem; font-weight: 700; }
+.chat-mensaje h4:first-child { margin-top: 0; }
+.chat-mensaje ol { margin: 2px 0 6px; padding-left: 20px; }
+.chat-mensaje li { margin-bottom: 3px; }
+.chat-analisis { max-width: 100%; background: var(--superficie-2); border: 1px solid var(--borde); }
+.chat-etiqueta { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: rgb(255 255 255 / 22%); font-size: 0.72rem; font-weight: 700; }
+.chat-modo-analisis { width: min(560px, calc(100vw - 24px)); height: min(760px, calc(100vh - 80px)); }

@@ -138,7 +138,7 @@ function Principal({ modulos }) {
           </>
         )}
       </main>
-      <Chat />
+      {elegido && <Chat modulo={elegido.id} />}
     </>
   )
 }
