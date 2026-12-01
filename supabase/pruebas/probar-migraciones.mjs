@@ -1,0 +1,236 @@
+// Prueba las migraciones de Monitoreo Lomas v2 en un Postgres en memoria (PGlite),
+// simulando lo mínimo de Supabase: esquema auth, auth.uid(), roles y publicación realtime.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+
+const RAIZ = process.argv[2];
+const MIG = join(RAIZ, "supabase", "migrations");
+const IMPORTACIONES = [
+  { nombre: "alertas", tabla: "importacion_alertas",
+    csv: join(RAIZ, "scripts", "bajada-alertas", "salida", "alertas-historico.csv"),
+    sql: join(RAIZ, "supabase", "importacion", "alertas_historico.sql") },
+  { nombre: "tarima", tabla: "importacion_tarima",
+    csv: join(RAIZ, "scripts", "importar-tarima", "salida", "tarima-historico.csv"),
+    sql: join(RAIZ, "supabase", "importacion", "tarima_historico.sql") },
+];
+
+const db = new PGlite();
+let fallas = 0;
+const ok = (m) => console.log(`  ✔ ${m}`);
+const mal = (m) => { fallas++; console.log(`  ✘ ${m}`); };
+
+async function espera(desc, fn, debeFallar = false, patron) {
+  try {
+    const r = await fn();
+    if (debeFallar) mal(`${desc} (se esperaba error y no hubo)`);
+    else ok(desc);
+    return r;
+  } catch (e) {
+    if (debeFallar && (!patron || patron.test(e.message))) ok(`${desc} → rechazado: ${e.message.split("\n")[0]}`);
+    else mal(`${desc} → error inesperado: ${e.message}`);
+  }
+}
+
+// ── Simulación de Supabase ──────────────────────────────────────────────────
+await db.exec(`
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid());
+  grant usage on schema auth to anon, authenticated;
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant execute on function auth.uid() to anon, authenticated;
+  create publication supabase_realtime;
+`);
+
+console.log("Migraciones:");
+for (const f of readdirSync(MIG).filter((f) => f.endsWith(".sql")).sort()) {
+  await espera(f, () => db.exec(readFileSync(join(MIG, f), "utf8")));
+}
+
+const n = async (sql) => Number((await db.query(sql)).rows[0].n);
+console.log("\nCatálogos:");
+console.log(`  zonas=${await n("select count(*) n from cgm")} con polígono=${await n("select count(*) n from cgm where geojson->>'type'='Polygon'")}, ` +
+  `categorías alerta=${await n("select count(*) n from categorias_alerta")}, comisarías=${await n("select count(*) n from comisarias")}, ` +
+  `subcategorías tarima=${await n("select count(*) n from subcategorias_tarima")}`);
+
+// ── Importación de los históricos ───────────────────────────────────────────
+// Parser CSV de archivo completo (los campos de texto libre pueden traer comas y comillas).
+const parseCSV = (t) => { const filas = []; let f = [], c = "", q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { f.push(c); c = ""; }
+    else if (ch === "\n") { f.push(c); filas.push(f); f = []; c = ""; } else if (ch !== "\r") c += ch; }
+  if (c || f.length) { f.push(c); filas.push(f); }
+  return filas.filter((x) => x.some((v) => v !== "")); };
+
+for (const imp of IMPORTACIONES) {
+  console.log(`\nImportación del histórico de ${imp.nombre}:`);
+  if (!existsSync(imp.csv)) { console.log(`  (sin archivo ${imp.csv}, se saltea)`); continue; }
+  const pasos = readFileSync(imp.sql, "utf8").split(/-- ── PASO \d ·.*\n/).slice(1);
+  await db.exec(pasos[0]);
+  const [cab, ...filas] = parseCSV(readFileSync(imp.csv, "utf8"));
+  if (cab[0] !== "huella") mal(`el CSV empieza con "${cab[0]}" (¿BOM?)`); else ok("encabezado del CSV sin BOM");
+  for (let i = 0; i < filas.length; i += 1000) {
+    const lote = filas.slice(i, i + 1000);
+    const vals = lote.map((_, j) => `(${cab.map((_, k) => `$${j * cab.length + k + 1}`).join(",")})`).join(",");
+    await db.query(`insert into ${imp.tabla} (${cab.join(",")}) values ${vals}`, lote.flat().map((v) => (v === "" ? null : v)));
+  }
+  ok(`${filas.length} filas en la tabla temporal`);
+  const verif = await db.query(pasos[1]);
+  verif.rows.length ? mal(`valores fuera de catálogo: ${JSON.stringify(verif.rows)}`) : ok("todos los valores existen en los catálogos");
+  const res = (await db.query(pasos[2])).rows[0];
+  const tot = (await db.query(pasos[3])).rows[0];
+  Number(tot.total_historico) === filas.length
+    ? ok(`paso 3 insertó ${res.filas_nuevas}; paso 4 informa ${tot.total_historico} (${tot.desde.toISOString().slice(0, 10)} a ${tot.hasta.toISOString().slice(0, 10)})`)
+    : mal(`totales no coinciden: ${JSON.stringify(res)} ${JSON.stringify(tot)}`);
+  const res2 = (await db.query(pasos[2])).rows[0];
+  res2.filas_nuevas == 0 ? ok("reimportar el mismo archivo no duplica (0 filas nuevas)") : mal(`reimportación agregó ${res2.filas_nuevas}`);
+  await db.exec(pasos[4]);
+  ok("tabla temporal borrada");
+}
+const historicoTarima = await n("select count(*) n from tarima_novedades");
+
+// ── Usuarios de prueba ──────────────────────────────────────────────────────
+const crear = async (nombre, rol) => {
+  const id = (await db.query("insert into auth.users default values returning id")).rows[0].id;
+  await db.query("insert into perfiles (id, nombre, rol) values ($1,$2,$3)", [id, nombre, rol]);
+  return id;
+};
+const U = {
+  opAlertas: await crear("op alertas", "operador_alertas"),
+  encAlertas: await crear("enc alertas", "encargado_alertas"),
+  opTarima: await crear("op tarima", "operador_tarima"),
+  encTarima: await crear("enc tarima", "encargado_tarima"),
+  direccion: await crear("dirección", "direccion"),
+  admin: await crear("admin", "admin"),
+};
+const inactivo = await crear("dado de baja", "encargado_alertas");
+await db.query("update perfiles set activo=false where id=$1", [inactivo]);
+
+// sirenas de prueba (como service_role / postgres)
+await db.exec(`insert into sirenas (novit_id, online) values ('s1', true);
+  insert into vecinos (novit_id, sexo, cgm) values ('v1', 'Femenino', 'Banfield');`);
+
+const como = async (uid, fn) => {
+  await db.exec("reset role");
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [uid || ""]);
+  await db.exec(uid ? "set role authenticated" : "set role anon");
+  try { return await fn(); } finally { await db.exec("reset role"); await db.query("select set_config('request.jwt.claim.sub', '', false)"); }
+};
+const hoy = (await db.query("select privado.hoy_ar()::text d")).rows[0].d;
+const insAlerta = (fecha = hoy, horario = "00:00:01", extra = "") =>
+  db.query(`insert into alertas (fecha, horario, tipo, categoria, cgm${extra ? ", " + extra.split("=")[0] : ""}) values ($1, $2, 'WhatsApp', 'Policía', 'Banfield'${extra ? ", '" + extra.split("=")[1] + "'" : ""}) returning id`, [fecha, horario]);
+
+console.log("\nSin sesión (anon):");
+await como(null, async () => {
+  await espera("anon no puede leer alertas", () => db.query("select 1 from alertas limit 1"), true, /permission denied/);
+  await espera("anon no puede cargar alertas", () => insAlerta(), true, /permission denied/);
+  await espera("anon no puede leer vecinos", () => db.query("select 1 from vecinos"), true, /permission denied/);
+  await espera("anon no puede leer catálogos", () => db.query("select 1 from cgm"), true, /permission denied/);
+});
+
+console.log("\nOperador de alertas:");
+let idCargada;
+await como(U.opAlertas, async () => {
+  const r = await espera("carga una alerta de WhatsApp de hoy", () => insAlerta());
+  idCargada = r?.rows?.[0]?.id;
+  await espera("no puede cargar con fecha futura", () => insAlerta("2099-01-01"), true, /futuras/);
+  await espera("no puede editar", () => db.query("update alertas set categoria='Bomberos' where id=$1", [idCargada]), true, /permission denied/);
+  await espera("no puede borrar", () => db.query("delete from alertas where id=$1", [idCargada]), true, /permission denied/);
+  const visibles = await n("select count(*) n from alertas");
+  const delMes = await n("select count(*) n from alertas where fecha < privado.inicio_mes_ar()");
+  delMes === 0 ? ok(`ve solo el mes en curso (${visibles} alertas, ninguna anterior)`) : mal(`ve ${delMes} alertas de meses anteriores`);
+  await espera("no puede leer vecinos", async () => { const c = await n("select count(*) n from vecinos"); if (c) throw new Error(`ve ${c}`); });
+  await espera("no puede cargar Tarima", () => db.query(`insert into tarima_novedades (fecha,horario,categoria,subcategoria,comisaria,se_ve_por_camara) values ($1,'00:00:01','Robo','Moto','Cria 1ra',false)`, [hoy]), true, /row-level security/);
+});
+await como(U.opAlertas, async () => {
+  await espera("intento de falsear origen y autor se ignora", async () => {
+    const r = await db.query(`insert into alertas (fecha,horario,tipo,categoria,origen,cargado_por,huella,estado,anulada,motivo_anulacion) values ($1,'00:00:02','Botmarket','Bomberos','historico',$2,'falsa','Finalizada',true,'x') returning id`, [hoy, U.admin]);
+    return r;
+  });
+});
+const fila = (await db.query("select origen, cargado_por, huella, estado, anulada from alertas order by id desc limit 1")).rows[0];
+fila.origen === "manual" && fila.cargado_por === U.opAlertas && fila.huella === null && fila.estado === null && fila.anulada === false
+  ? ok("la base forzó origen=manual, autor real, sin huella, estado ni anulación")
+  : mal(`campos no forzados: ${JSON.stringify(fila)}`);
+
+console.log("\nEncargado de alertas / Dirección / Admin:");
+await como(U.encAlertas, async () => {
+  const c = await n("select count(*) n from alertas");
+  c > 44000 ? ok(`encargado de alertas ve todo el histórico (${c})`) : mal(`encargado ve solo ${c}`);
+  (await n("select count(*) n from vecinos")) === 1 ? ok("encargado de alertas ve vecinos") : mal("encargado no ve vecinos");
+});
+await como(U.direccion, async () => {
+  (await n("select count(*) n from alertas")) > 44000 ? ok("dirección ve alertas") : mal("dirección no ve alertas");
+  await espera("dirección no puede cargar", () => insAlerta(), true, /row-level security/);
+});
+await como(U.admin, async () => {
+  (await n("select count(*) n from perfiles")) === 7 ? ok("admin ve todos los perfiles") : mal("admin no ve todos los perfiles");
+});
+await como(U.direccion, async () => {
+  await espera("marca su contraseña como cambiada", () => db.query("select public.marcar_clave_cambiada()"));
+  await espera("no puede cambiarse el rol", () => db.query("update perfiles set rol='admin' where id=$1", [U.direccion]), true, /permission denied/);
+});
+const flags = (await db.query("select id, debe_cambiar_clave from perfiles where id in ($1,$2)", [U.direccion, U.opAlertas])).rows;
+flags.find((f) => f.id === U.direccion).debe_cambiar_clave === false && flags.find((f) => f.id === U.opAlertas).debe_cambiar_clave === true
+  ? ok("solo cambió su propio perfil; los demás siguen obligados a cambiarla")
+  : mal(`marcar_clave_cambiada afectó otros perfiles: ${JSON.stringify(flags)}`);
+await como(null, async () => {
+  await espera("sin sesión no puede llamar a marcar_clave_cambiada", () => db.query("select public.marcar_clave_cambiada()"), true, /permission denied/);
+});
+await como(inactivo, async () => {
+  (await n("select count(*) n from alertas")) === 0 ? ok("un perfil dado de baja no ve nada") : mal("perfil inactivo ve alertas");
+});
+
+console.log("\nTarima:");
+await como(U.opTarima, async () => {
+  const insT = (cols, vals) => db.query(`insert into tarima_novedades (fecha,horario,${cols}) values ($1,'00:00:01',${vals}) returning cgm, subcategoria, detalle, numero_camara`, [hoy]);
+  const r1 = await espera("operador de Tarima carga una novedad", () =>
+    insT("categoria,subcategoria,comisaria,cgm,se_ve_por_camara,numero_camara", "'Robo','Moto','Cria 1ra','Banfield',true,'LMC 08'"));
+  r1?.rows[0]?.cgm === "Lomas de Zamora" ? ok("la zona sale de la comisaría (ignora la que manda la app)") : mal(`zona inesperada: ${r1?.rows[0]?.cgm}`);
+  await espera("subcategoría que no corresponde a la categoría", () =>
+    insT("categoria,subcategoria,comisaria,se_ve_por_camara", "'Robo','Homicidio','Cria 1ra',false"), true, /subcategoria_valida/);
+  await espera("sin subcategoría (no Otros) se rechaza", () =>
+    insT("categoria,comisaria,se_ve_por_camara", "'Robo','Cria 1ra',false"), true, /subcategoría/);
+  await espera("sin indicar cámara se rechaza", () =>
+    insT("categoria,subcategoria,comisaria", "'Robo','Moto','Cria 1ra'"), true, /cámara/);
+  await espera("Otros sin detalle se rechaza", () =>
+    insT("categoria,comisaria,se_ve_por_camara", "'Otros','Cria 2da',false"), true, /detalle/);
+  const r2 = await espera("Otros con detalle se acepta", () =>
+    insT("categoria,comisaria,se_ve_por_camara,detalle,numero_camara", "'Otros','Cria 2da',false,'  Alarma comercio ','XX 1'"));
+  const o = r2?.rows[0];
+  o?.subcategoria === "Otros" && o?.detalle === "Alarma comercio" && o?.numero_camara === null && o?.cgm === "Banfield"
+    ? ok("Otros: subcategoría Otros, detalle limpio, sin número de cámara si no se ve, zona Banfield")
+    : mal(`Otros guardó: ${JSON.stringify(o)}`);
+  const r3 = await espera("el detalle se descarta si la categoría no es Otros", () =>
+    insT("categoria,subcategoria,comisaria,se_ve_por_camara,detalle", "'Hurto','Auto','Cria 3ra',true,'texto'"));
+  r3?.rows[0]?.detalle === null ? ok("detalle vacío para categorías que no son Otros") : mal("guardó detalle en una categoría que no es Otros");
+  (await n("select count(*) n from alertas")) === 0 ? ok("operador de Tarima no ve alertas") : mal("operador de Tarima ve alertas");
+  (await n("select count(*) n from perfiles")) === 1 ? ok("ve solo su propio perfil") : mal("ve otros perfiles");
+});
+await como(U.encTarima, async () => {
+  (await n("select count(*) n from tarima_novedades")) === historicoTarima + 3
+    ? ok(`encargado de Tarima ve todas las novedades (${historicoTarima} históricas + 3 nuevas)`)
+    : mal("encargado de Tarima no ve todas las novedades");
+  (await n("select count(*) n from subcategorias_tarima where nombre='Con aprehendido'")) === 1
+    ? ok("subcategoría corregida a 'Con aprehendido'") : mal("falta 'Con aprehendido' en el catálogo");
+  (await n("select count(*) n from sirenas")) === 0 ? ok("encargado de Tarima no ve sirenas") : mal("encargado de Tarima ve sirenas");
+});
+
+console.log("\nSirenas (historial automático):");
+await db.exec("update sirenas set online=false where novit_id='s1'; update sirenas set rssi=10 where novit_id='s1'; update sirenas set online=true where novit_id='s1';");
+const h = (await db.query("select online, hasta is null abierto from sirenas_historial where sirena_id='s1' order by id")).rows;
+h.length === 3 && h[2].abierto && !h[0].abierto && !h[1].abierto
+  ? ok("3 tramos (online, offline, online), solo el último abierto; cambiar rssi no genera tramo")
+  : mal(`historial inesperado: ${JSON.stringify(h)}`);
+
+console.log("\nAnulación (desde el panel, como administrador de la base):");
+await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
+await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));
+
+console.log(fallas ? `\n${fallas} PRUEBA(S) FALLARON` : "\nTodas las pruebas pasaron");
+process.exit(fallas ? 1 : 0);
