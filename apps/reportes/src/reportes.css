@@ -312,3 +312,16 @@
 .modulo-pestanias { margin-bottom: 18px; overflow-x: auto; }
 .modulo-pestanias .segmento button { height: 36px; padding: 0 14px; }
 @media print { .indicadores-5 { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); } }
+
+/* Tabla de calor (comisaría × categoría) */
+.matriz { max-height: none; }
+.matriz table { font-size: 0.84rem; }
+.matriz th[scope='row'] { position: sticky; left: 0; z-index: 1; background: var(--superficie); text-transform: none; letter-spacing: 0; font-size: 0.84rem; color: var(--texto); font-weight: 600; white-space: nowrap; }
+.matriz thead th { text-transform: none; letter-spacing: 0; vertical-align: bottom; }
+.matriz-columna { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; white-space: normal; text-align: center; min-width: 64px; }
+.celda-calor { text-align: center !important; border-bottom: 2px solid var(--superficie); border-right: 2px solid var(--superficie); color: var(--texto); font-weight: 600; }
+.celda-calor.oscura { color: #fff; }
+
+/* Barras que se pueden elegir con un clic (categorías de Tarima) */
+.barra-fila.elegible { cursor: pointer; }
+.barra-fila.elegida { background: var(--acento-suave); box-shadow: inset 3px 0 0 var(--acento); }

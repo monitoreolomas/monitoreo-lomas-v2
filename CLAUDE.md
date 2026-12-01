@@ -109,7 +109,7 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0012 (0013 y 0014 pendientes), históricos de alertas y Tarima,
+- Aplicado en el proyecto real: migraciones 0001–0012 (0013, 0014 y 0015 pendientes), históricos de alertas y Tarima,
   usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
   panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
   Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
@@ -152,7 +152,7 @@ Hecho (01/12/2026): botón PDF, semáforo, etapa 2 (vecinos y sirenas en vivo, 0
 
 Próximos pasos de desarrollo (reportes por etapas, decisión del usuario):
 1. Aplicar la 0013 y probar vecinos y sirenas con datos reales.
-2. Etapa 3: reporte de Tarima (riesgo, cámaras, comisarías).
+2. Probar el reporte de Tarima (0015) con datos reales.
 3. Etapa 4: chat.
 4. Publicación en Cloudflare Pages.
 

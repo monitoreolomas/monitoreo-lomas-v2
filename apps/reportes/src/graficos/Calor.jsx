@@ -19,7 +19,7 @@ export function EscalaSecuencial({ max, texto = 'alertas' }) {
 }
 
 /** matriz: 7 filas (lunes a domingo) × 24 columnas (horas). */
-export function Calor({ matriz }) {
+export function Calor({ matriz, texto = "alertas" }) {
   const [ref, ancho] = useAncho()
   const tt = useTooltip()
   const max = Math.max(0, ...matriz.flat())
@@ -56,7 +56,7 @@ export function Calor({ matriz }) {
           ))}
         </svg>
       )}
-      <EscalaSecuencial max={max} />
+      <EscalaSecuencial max={max} texto={texto} />
       {tt.elemento}
     </div>
   )

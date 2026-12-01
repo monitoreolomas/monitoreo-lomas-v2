@@ -235,3 +235,17 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   Novit no informa el estado pasado), altas del período con comparación, evolución por día o mes,
   y el perfil (zona, edad, sexo, plataforma, DNI) de todos los registrados o solo de las altas.
 
+
+## 16. Reporte de Tarima · etapa 3 (01/12/2026)
+
+- Migración 0015: `reporte_tarima(desde, hasta, categorías, comisarías, zonas, comparación)`.
+  Índice de riesgo como el tablero anterior: peso promedio por novedad (1 a 5) con
+  `categorias_tarima.riesgo`. Cámara: % sobre las novedades con dato (antes de sep-2025 no se
+  preguntaba). Histórico completo (13.492) en 1,1 s en PGlite.
+- Pantalla: indicadores (total, riesgo, % por cámara, comisaría y zona líderes, hora pico),
+  lo que cambió (zonas, categorías y comisarías), categorías con detalle de subcategorías al hacer
+  clic, evolución, día × hora, turnos, comisarías y cobertura de cámara, zonas con mapa e índice
+  de riesgo, y cruce comisaría × categoría (tabla de calor).
+- Las 10 categorías de Tarima superan los colores distinguibles: en los gráficos las barras van
+  en un solo color y el color de la categoría queda solo en el ícono.
+- Secciones comunes a alertas y Tarima en `apps/reportes/src/secciones.jsx`.

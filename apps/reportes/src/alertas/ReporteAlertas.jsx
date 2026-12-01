@@ -3,26 +3,23 @@
 // (Los tiempos de respuesta se quitaron el 01/12/2026: no los usan.)
 import { useMemo, useState } from 'react'
 import {
-  ArrowUpDown, BellRing, CalendarDays, ChartNoAxesColumn, CircleExclamationPoint, Clock, Grid3x3, LoaderCircle,
-  Map as IconoMapa, Sun, Layers, TrendingDown, TrendingUp, Users,
+  BellRing, CalendarDays, ChartNoAxesColumn, CircleExclamationPoint, Clock, LoaderCircle, Map as IconoMapa, Sun, Layers, Users,
 } from 'lucide-react'
-import { calcularPeriodo, largoEnDias } from '@monitoreo/compartido/periodos.js'
+import { calcularPeriodo } from '@monitoreo/compartido/periodos.js'
 import { CATEGORIAS_ALERTA, TIPOS_ALERTA, apariencia } from '@monitoreo/compartido/apariencia.js'
-import { formatearFecha, diaDeLaSemana } from '@monitoreo/compartido/fechas.js'
-import { DIAS_LARGOS, diaMes, mesAnio, numero, numeroDecimal, porcentaje } from '@monitoreo/compartido/formatos.js'
+import { formatearFecha } from '@monitoreo/compartido/fechas.js'
+import { DIAS_LARGOS, numero, numeroDecimal, porcentaje } from '@monitoreo/compartido/formatos.js'
 import { useCatalogosReporte, useFuncion } from '../datos.js'
 import { Multiseleccion, Restablecer, SelectorPeriodo } from '../filtros/Filtros.jsx'
 import { SinDatos, Tarjeta } from '../graficos/base.jsx'
-import { Barras, Variacion } from '../graficos/Barras.jsx'
-import { Calor } from '../graficos/Calor.jsx'
-import { Columnas } from '../graficos/Columnas.jsx'
+import { Barras } from '../graficos/Barras.jsx'
 import { Indicador } from '../graficos/Indicador.jsx'
 import { Mapa } from '../graficos/Mapa.jsx'
 import { Segmentado } from '../graficos/Segmentado.jsx'
 import { BotonPdf, EncabezadoImpresion } from '../impresion.jsx'
+import { DiaHora, Evolucion, LoQueCambio, Turnos } from '../secciones.jsx'
 
 const TIPOS = ['Sistema', 'WhatsApp', 'Botmarket']
-const MAXIMO_DIAS_POR_DIA = 92 // en períodos más largos, la evolución va por mes
 
 const FILTROS_INICIALES = { preset: 'mes', personalizado: { desde: '', hasta: '' }, tipos: null, categorias: null, zonas: null }
 
@@ -100,12 +97,12 @@ export function ReporteAlertas() {
         <div className={`reporte-cuerpo ${cargando ? 'recargando' : ''}`}>
           <Indicadores r={r} />
           <div className="reporte-grilla">
-            <LoQueCambio r={r} />
+            <LoQueCambio r={r} mapa={CATEGORIAS_ALERTA} unidad="alertas" />
             <PorTipo r={r} />
             <PorCategoria r={r} elegidas={f.categorias} />
-            <Evolucion r={r} />
-            <DiaHora r={r} />
-            <Turnos r={r} />
+            <Evolucion r={r} mapa={CATEGORIAS_ALERTA} unidad="alertas" />
+            <DiaHora r={r} unidad="alertas" />
+            <Turnos r={r} unidad="alertas" />
             <Zonas r={r} zonas={catalogos?.zonas ?? []} activa={zonaActiva} alActivar={setZonaActiva} />
             <VecinosPorZona r={r} />
           </div>
@@ -213,103 +210,6 @@ function PorCategoria({ r, elegidas }) {
   )
 }
 
-function Evolucion({ r }) {
-  const porDia = largoEnDias(r.periodo.desde, r.periodo.hasta) <= MAXIMO_DIAS_POR_DIA
-  const colores = (porCategoria) =>
-    Object.entries(porCategoria)
-      .sort((a, b) => b[1] - a[1])
-      .map(([c, n]) => ({ etiqueta: c, valor: numero(n), color: apariencia(CATEGORIAS_ALERTA, c).color }))
-  const datos = porDia
-    ? r.por_dia.map((d) => ({
-        clave: d.fecha,
-        etiqueta: diaMes(d.fecha),
-        n: d.n,
-        sombreado: d.finde,
-        tooltip: { titulo: `${diaDeLaSemana(d.fecha)} ${formatearFecha(d.fecha)}${d.finde ? ' · horario de fin de semana' : ''}`, filas: [{ etiqueta: 'alertas', valor: numero(d.n) }, ...colores(d.por_categoria)] },
-      }))
-    : r.por_mes.map((m) => ({
-        clave: m.mes,
-        etiqueta: mesAnio(m.mes),
-        n: m.n,
-        tooltip: { titulo: mesAnio(m.mes), filas: [{ etiqueta: 'alertas', valor: numero(m.n) }, { etiqueta: 'por día', valor: numeroDecimal(m.n / m.dias) }] },
-      }))
-  return (
-    <Tarjeta
-      titulo={porDia ? 'Alertas por día' : 'Alertas por mes'}
-      subtitulo={porDia ? "Pasá el mouse por una columna para ver el detalle por categoría" : "En períodos de más de tres meses se agrupa por mes (el mes en curso puede estar incompleto)"}
-      icono={ChartNoAxesColumn}
-      ancho="completo"
-      tabla={{
-        columnas: [porDia ? 'Fecha' : 'Mes', 'Alertas'],
-        filas: porDia ? r.por_dia.map((d) => [formatearFecha(d.fecha), numero(d.n)]) : r.por_mes.map((m) => [mesAnio(m.mes), numero(m.n)]),
-      }}
-    >
-      <Columnas
-        datos={datos}
-        cadaEtiqueta={Math.max(1, Math.ceil(datos.length / 16))}
-        notaSombreado={porDia ? 'Sábados, domingos, feriados y asuetos (horario de fin de semana)' : undefined}
-      />
-    </Tarjeta>
-  )
-}
-
-function DiaHora({ r }) {
-  return (
-    <Tarjeta
-      titulo="Día de la semana y hora"
-      subtitulo="Más oscuro, más alertas"
-      icono={Grid3x3}
-      ancho="dos-tercios"
-      tabla={{
-        columnas: ['Día', ...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')} h`)],
-        filas: r.calor.map((fila, d) => [DIAS_LARGOS[d], ...fila.map(numero)]),
-      }}
-    >
-      {r.total ? <Calor matriz={r.calor} /> : <SinDatos />}
-      <h3 className="subtitulo-grafico">Por hora del día</h3>
-      <Columnas
-        datos={r.por_hora.map((h) => ({
-          clave: h.hora,
-          etiqueta: String(h.hora).padStart(2, '0'),
-          n: h.n,
-          tooltip: { titulo: `De ${String(h.hora).padStart(2, '0')} a ${String(h.hora + 1).padStart(2, '0')} h`, filas: [{ etiqueta: 'alertas', valor: numero(h.n) }] },
-        }))}
-        cadaEtiqueta={3}
-      />
-    </Tarjeta>
-  )
-}
-
-function Turnos({ r }) {
-  return (
-    <Tarjeta
-      titulo="Turnos"
-      subtitulo="Hábiles: mañana 6–14, tarde 14–22, noche 22–6 · Fin de semana y feriados: mañana 6–18, noche 18–6"
-      icono={Sun}
-      ancho="tercio"
-      tabla={{
-        columnas: ['Grupo', 'Alertas', 'Días', 'Promedio por día'],
-        filas: [
-          ...r.por_turno.map((t) => [`Turno ${t.turno.toLowerCase()}`, numero(t.n), '', '']),
-          ...r.habil_finde.map((g) => [g.grupo, numero(g.n), numero(g.dias), g.dias ? numeroDecimal(g.n / g.dias) : '—']),
-        ],
-      }}
-    >
-      <Barras filas={r.por_turno.map((t) => ({ clave: t.turno, etiqueta: t.turno, n: t.n }))} total={r.total} />
-      <h3 className="subtitulo-grafico">Promedio por día</h3>
-      <div className="par-indicadores">
-        {r.habil_finde.map((g) => (
-          <div key={g.grupo} className="mini-indicador">
-            <strong>{g.dias ? numeroDecimal(g.n / g.dias) : '—'}</strong>
-            <span>{g.grupo}</span>
-            <small>{numero(g.n)} alertas en {numero(g.dias)} {g.dias === 1 ? "día" : "días"}</small>
-          </div>
-        ))}
-      </div>
-    </Tarjeta>
-  )
-}
-
 function Zonas({ r, zonas, activa, alActivar }) {
   const valores = Object.fromEntries(r.por_zona.map((z) => [z.zona, z.n]))
   return (
@@ -335,56 +235,6 @@ function Zonas({ r, zonas, activa, alActivar }) {
         <Mapa zonas={zonas} valores={valores} activa={activa} alActivar={alActivar} />
       </Tarjeta>
     </>
-  )
-}
-
-/** Zonas y categorías que más subieron y bajaron contra el período anterior. */
-function LoQueCambio({ r }) {
-  if (!r.cambios) return null
-  const { subas, bajas } = r.cambios
-  const fila = (c) => {
-    const { icono: Icono, color } = c.dimension === 'categoria' ? apariencia(CATEGORIAS_ALERTA, c.nombre) : { icono: IconoMapa }
-    return (
-      <li key={`${c.dimension}-${c.nombre}`} className="cambio">
-        <span className="cambio-nombre">
-          <Icono size={15} style={{ color: color ?? 'var(--texto-3)' }} />
-          <span>{c.nombre}</span>
-          <small>{c.dimension === 'categoria' ? 'categoría' : 'zona'}</small>
-        </span>
-        <span className="cambio-numeros">
-          <strong>{c.diferencia > 0 ? '+' : '−'}{numero(Math.abs(c.diferencia))}</strong>
-          <small>{numero(c.n_anterior)} → {numero(c.n)}</small>
-          <Variacion actual={c.n} anterior={c.n_anterior} compacta />
-        </span>
-      </li>
-    )
-  }
-  return (
-    <Tarjeta
-      titulo="Lo que cambió"
-      subtitulo={`Contra el ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)} · solo zonas y categorías con al menos 5 alertas`}
-      icono={ArrowUpDown}
-      ancho="completo"
-      tabla={{
-        columnas: ['', 'Zona o categoría', 'Período anterior', 'Período actual', 'Diferencia'],
-        filas: [...subas, ...bajas].map((c) => [c.diferencia > 0 ? 'Subió' : 'Bajó', `${c.nombre} (${c.dimension === 'categoria' ? 'categoría' : 'zona'})`, numero(c.n_anterior), numero(c.n), numero(c.diferencia)]),
-      }}
-    >
-      {!subas.length && !bajas.length ? (
-        <SinDatos texto="No hubo cambios de peso contra el período anterior." />
-      ) : (
-        <div className="cambios">
-          <div>
-            <h3 className="subtitulo-grafico cambios-titulo"><TrendingUp size={15} /> Más subieron</h3>
-            {subas.length ? <ul className="lista-cambios">{subas.map(fila)}</ul> : <p className="nota">Nada subió de forma notable.</p>}
-          </div>
-          <div>
-            <h3 className="subtitulo-grafico cambios-titulo"><TrendingDown size={15} /> Más bajaron</h3>
-            {bajas.length ? <ul className="lista-cambios">{bajas.map(fila)}</ul> : <p className="nota">Nada bajó de forma notable.</p>}
-          </div>
-        </div>
-      )}
-    </Tarjeta>
   )
 }
 

@@ -1,6 +1,6 @@
 // App de reportes: login → (cambio de contraseña si corresponde) → reportes según el rol.
 import { useEffect, useState } from 'react'
-import { BellRing, Cctv, ChevronRight, CircleExclamationPoint, Construction, Lock, Settings2, UserX } from 'lucide-react'
+import { BellRing, Cctv, ChevronRight, CircleExclamationPoint, Lock, Settings2, UserX } from "lucide-react"
 import { configuracionCompleta } from '@monitoreo/compartido/supabase.js'
 import { SesionProvider, useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { Login } from '@monitoreo/compartido/Login.jsx'
@@ -8,18 +8,9 @@ import { CambiarClave } from '@monitoreo/compartido/CambiarClave.jsx'
 import { Aviso, Cargando, Encabezado } from '@monitoreo/compartido/Pantallas.jsx'
 import { puede } from '@monitoreo/compartido/roles.js'
 import { ModuloAlertas } from './alertas/ModuloAlertas.jsx'
+import { ReporteTarima } from './tarima/ReporteTarima.jsx'
 
 const TITULO = 'Reportes'
-
-function ProximamenteTarima() {
-  return (
-    <div className="vacio" style={{ padding: '80px 20px' }}>
-      <Construction size={40} />
-      <strong>El reporte de Tarima llega en la etapa 3.</strong>
-      <span>Primero se completa el de alertas (con vecinos y sirenas en vivo).</span>
-    </div>
-  )
-}
 
 const MODULOS = [
   {
@@ -35,10 +26,10 @@ const MODULOS = [
     id: 'tarima',
     permiso: 'verReporteTarima',
     titulo: 'Tarima',
-    descripcion: 'Novedades por categoría, comisaría, zona y cámara.',
+    descripcion: 'Novedades por categoría, comisaría y zona; índice de riesgo y cámaras.',
     icono: Cctv,
     color: 'var(--serie-ambulancia)',
-    Componente: ProximamenteTarima,
+    Componente: ReporteTarima,
   },
 ]
 

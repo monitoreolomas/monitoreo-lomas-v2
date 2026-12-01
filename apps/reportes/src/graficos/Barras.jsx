@@ -30,7 +30,7 @@ export function Variacion({ actual, anterior, compacta = false, subirEsBueno = f
  * total: para mostrar el porcentaje de cada fila.
  * activa / alActivar: resaltar una fila (se sincroniza con el mapa).
  */
-export function Barras({ filas, total, color = 'var(--serie-secuencial)', activa, alActivar, conPorcentaje = true }) {
+export function Barras({ filas, total, color = "var(--serie-secuencial)", activa, alActivar, conPorcentaje = true, elegida, alElegir }) {
   const max = Math.max(1, ...filas.map((f) => f.n))
   return (
     <ul className="barras" role="list">
@@ -39,14 +39,19 @@ export function Barras({ filas, total, color = 'var(--serie-secuencial)', activa
         return (
           <li
             key={f.clave}
-            className={`barra-fila ${activa === f.clave ? 'activa' : ''} ${activa && activa !== f.clave ? 'atenuada' : ''} ${
+            className={`barra-fila ${alElegir ? 'elegible' : ''} ${elegida === f.clave ? 'elegida' : ''} ${activa === f.clave ? 'activa' : ''} ${activa && activa !== f.clave ? 'atenuada' : ''} ${
               (f.anterior === undefined || f.anterior === null) && !f.textoExtra ? 'sin-cuarta' : ''
             }`}
             onPointerEnter={() => alActivar?.(f.clave)}
             onPointerLeave={() => alActivar?.(null)}
+            {...(alElegir ? {
+              role: "button", tabIndex: 0, "aria-pressed": elegida === f.clave,
+              onClick: () => alElegir(f.clave),
+              onKeyDown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), alElegir(f.clave)),
+            } : {})}
           >
             <span className="barra-nombre">
-              {Icono && <Icono size={15} style={{ color: f.color }} />}
+              {Icono && <Icono size={15} style={{ color: f.colorIcono ?? f.color }} />}
               {f.etiqueta}
             </span>
             <span className="barra-pista">

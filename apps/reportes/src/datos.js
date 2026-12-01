@@ -32,10 +32,20 @@ export function useCatalogosReporte() {
     Promise.all([
       supabase.from('categorias_alerta').select('nombre').eq('activo', true).order('orden'),
       supabase.from('cgm').select('nombre, geojson').eq('activo', true).order('orden'),
-    ]).then(([cat, zonas]) => {
-      const fallida = [cat, zonas].find((r) => r.error)
+      supabase.from('categorias_tarima').select('nombre').eq('activo', true).order('orden'),
+      supabase.from('comisarias').select('nombre').eq('activo', true).order('orden'),
+    ]).then(([cat, zonas, catTarima, comisarias]) => {
+      const fallida = [cat, zonas, catTarima, comisarias].find((r) => r.error)
       if (fallida) return setEstado({ catalogos: null, error: mensajeDeError(fallida.error) })
-      setEstado({ error: '', catalogos: { categoriasAlerta: cat.data.map((c) => c.nombre), zonas: zonas.data } })
+      setEstado({
+        error: '',
+        catalogos: {
+          categoriasAlerta: cat.data.map((c) => c.nombre),
+          zonas: zonas.data,
+          categoriasTarima: catTarima.data.map((c) => c.nombre),
+          comisarias: comisarias.data.map((c) => c.nombre),
+        },
+      })
     })
   }, [])
   return estado

@@ -221,6 +221,78 @@ const reporteSirenas = () => ({
   generado: new Date().toISOString(),
 })
 
+// ── Tarima inventada (etapa 3): imita reporte_tarima de la 0015 ─────────────
+const CAT_TARIMA = [['Robo', 3, ['Moto', 'Auto', 'Via pública', 'Finca', 'Comercio', 'Tentativa'], 22], ['Hurto', 2, ['Moto', 'Auto', 'Via pública', 'Finca', 'Comercio', 'Escuela', 'Tentativa'], 14],
+  ['Accidente de tránsito', 2, ['Daños materiales', 'Con lesiones'], 18], ['Conflicto', 2, ['Vecinal', 'Familiar', 'Pareja'], 12],
+  ['Violencia', 4, ['Violencia de Género', 'Maltrato animal', 'Violencia Infantil', 'Violencia Familia'], 8], ['Heridos', 5, ['Arma de fuego', 'Arma blanca'], 3],
+  ['Persecución', 3, ['Con aprehendido', 'Fugó'], 6], ['Obito', 5, ['Homicidio', 'Natural', 'Suicidio'], 2], ['Incendios', 3, ['Via pública', 'Comercio', 'Automotor', 'Finca', 'Escuela'], 4], ['Otros', 1, ['Otros'], 11]]
+const COMISARIAS_T = [['Cria 1ra', 'Lomas de Zamora', 14], ['Cria 2da', 'Banfield', 10], ['Cria 3ra', 'Temperley', 11], ['Cria 4ta', 'Llavallol', 7], ['Cria 5ta', 'Villa Fiorito', 9],
+  ['Cria 6ta', 'San José', 8], ['Cria 7ma', 'Villa Centenario', 7], ['Cria 8va', 'Temperley', 6], ['Cria 9na', 'Parque Barón', 6], ['Cria 10ma', 'Ingeniero Budge', 7],
+  ['Dto Turdera', 'Turdera', 3], ['Dto Banfield', 'Banfield', 4], ['Dto Villa Rita', 'Santa Marta', 3]]
+const NOVEDADES = []
+for (let f = '2025-03-10'; f <= hoy; f = sumar(f, 1)) {
+  const cantidad = Math.round(14 + azar() * 16 + (esFinde(f) ? 5 : 0))
+  for (let i = 0; i < cantidad; i++) {
+    const [categoria, riesgo, subs] = elegir(CAT_TARIMA, CAT_TARIMA.map((c) => c[3]))
+    const [comisaria, zona] = elegir(COMISARIAS_T, COMISARIAS_T.map((c) => c[2]))
+    NOVEDADES.push({ fecha: f, hora: elegir([...Array(24).keys()], PESO_HORA), categoria, riesgo, subcategoria: subs[Math.floor(azar() * subs.length)], comisaria, zona,
+      camara: f < '2025-09-01' ? null : azar() < 0.42 })
+  }
+}
+function reporteTarima({ p_desde, p_hasta, p_categorias, p_comisarias, p_zonas, p_comp_desde, p_comp_hasta }) {
+  const pasa = (x) => (!p_categorias || p_categorias.includes(x.categoria)) && (!p_comisarias || p_comisarias.includes(x.comisaria)) && (!p_zonas || p_zonas.includes(x.zona))
+  const dias = []
+  for (let f = p_desde; f <= p_hasta; f = sumar(f, 1)) dias.push({ fecha: f, finde: esFinde(f) })
+  const act = NOVEDADES.filter((x) => x.fecha >= p_desde && x.fecha <= p_hasta && pasa(x)).map((x) => ({ ...x, finde: esFinde(x.fecha), dow: dow(x.fecha), turno: turno(x.hora, esFinde(x.fecha)) }))
+  const ant = p_comp_desde ? NOVEDADES.filter((x) => x.fecha >= p_comp_desde && x.fecha <= p_comp_hasta && pasa(x)) : null
+  const prom = (l) => (l.length ? Math.round((l.reduce((s, x) => s + x.riesgo, 0) / l.length) * 100) / 100 : null)
+  const cam = (l) => ({ con_camara: l.filter((x) => x.camara).length, con_dato_camara: l.filter((x) => x.camara !== null).length })
+  const nAnt = (k, v) => (ant ? ant.filter((x) => x[k] === v).length : null)
+  const porDia = contar(act, 'fecha'), porHora = contar(act, 'hora'), porDow = contar(act, 'dow'), porTurno = contar(act, 'turno')
+  const meses = {}
+  dias.forEach((d) => { const m = d.fecha.slice(0, 7); meses[m] = meses[m] ?? { mes: m, n: 0, dias: 0 }; meses[m].dias++; meses[m].n += porDia[d.fecha] ?? 0 })
+  const cats = CAT_TARIMA.filter(([c]) => !p_categorias || p_categorias.includes(c))
+  const coms = COMISARIAS_T.filter(([c]) => !p_comisarias || p_comisarias.includes(c))
+  const zonas = ZONAS.filter((z) => !p_zonas || p_zonas.includes(z))
+  const pico = (obj, claves) => claves.filter((k) => obj[k]).sort((a, b) => obj[b] - obj[a])[0] ?? null
+  let cambios = null
+  if (ant) {
+    const todos = [
+      ...zonas.map((z) => ({ dimension: 'zona', nombre: z, n: act.filter((x) => x.zona === z).length, n_anterior: nAnt('zona', z) })),
+      ...cats.map(([c]) => ({ dimension: 'categoria', nombre: c, n: act.filter((x) => x.categoria === c).length, n_anterior: nAnt('categoria', c) })),
+      ...coms.map(([c]) => ({ dimension: 'comisaria', nombre: c, n: act.filter((x) => x.comisaria === c).length, n_anterior: nAnt('comisaria', c) })),
+    ].map((c) => ({ ...c, diferencia: c.n - c.n_anterior })).filter((c) => Math.max(c.n, c.n_anterior) >= 5 && c.diferencia)
+    cambios = { subas: todos.filter((c) => c.diferencia > 0).sort((a, b) => b.diferencia - a.diferencia).slice(0, 3), bajas: todos.filter((c) => c.diferencia < 0).sort((a, b) => a.diferencia - b.diferencia).slice(0, 3) }
+  }
+  return {
+    periodo: { desde: p_desde, hasta: p_hasta, dias: dias.length, dias_habiles: dias.filter((d) => !d.finde).length, dias_finde: dias.filter((d) => d.finde).length },
+    comparacion: p_comp_desde ? { desde: p_comp_desde, hasta: p_comp_hasta, dias: Math.round((aFecha(p_comp_hasta) - aFecha(p_comp_desde)) / 864e5) + 1 } : null,
+    total: act.length, total_anterior: ant ? ant.length : null, promedio_diario: Math.round((act.length / dias.length) * 10) / 10,
+    riesgo: { indice: prom(act), indice_anterior: ant ? prom(ant) : null },
+    camara: { con: act.filter((x) => x.camara).length, sin: act.filter((x) => x.camara === false).length, sin_dato: act.filter((x) => x.camara === null).length,
+      con_anterior: ant ? ant.filter((x) => x.camara).length : null, con_dato_anterior: ant ? ant.filter((x) => x.camara !== null).length : null },
+    por_categoria: cats.map(([c, riesgo]) => {
+      const l = act.filter((x) => x.categoria === c)
+      return { categoria: c, riesgo, n: l.length, n_anterior: nAnt('categoria', c), ...cam(l),
+        subcategorias: Object.entries(contar(l, 'subcategoria')).map(([subcategoria, n]) => ({ subcategoria, n })).sort((a, b) => b.n - a.n) }
+    }),
+    por_comisaria: coms.map(([c, zona]) => { const l = act.filter((x) => x.comisaria === c); return { comisaria: c, zona, n: l.length, n_anterior: nAnt('comisaria', c), ...cam(l), indice_riesgo: prom(l), por_categoria: contar(l, 'categoria') } }).sort((a, b) => b.n - a.n),
+    por_zona: zonas.map((z) => { const l = act.filter((x) => x.zona === z); return { zona: z, n: l.length, n_anterior: nAnt('zona', z), ...cam(l), indice_riesgo: prom(l) } }).sort((a, b) => b.n - a.n),
+    por_dia: dias.map((d) => ({ ...d, n: porDia[d.fecha] ?? 0, por_categoria: contar(act.filter((x) => x.fecha === d.fecha), 'categoria') })),
+    por_mes: Object.values(meses),
+    por_hora: [...Array(24).keys()].map((h) => ({ hora: h, n: porHora[h] ?? 0 })),
+    por_dia_semana: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ dow: d, n: porDow[d] ?? 0 })),
+    calor: [1, 2, 3, 4, 5, 6, 7].map((d) => [...Array(24).keys()].map((h) => act.filter((x) => x.dow === d && x.hora === h).length)),
+    por_turno: ['Mañana', 'Tarde', 'Noche'].map((t) => ({ turno: t, n: porTurno[t] ?? 0 })),
+    habil_finde: [false, true].map((finde) => ({ grupo: finde ? 'Fin de semana y feriados' : 'Hábiles', dias: dias.filter((d) => d.finde === finde).length, n: act.filter((x) => x.finde === finde).length })),
+    picos: { hora: pico(porHora, [...Array(24).keys()]), dow: pico(porDow, [1, 2, 3, 4, 5, 6, 7]), turno: pico(porTurno, ['Mañana', 'Tarde', 'Noche']) },
+    cambios,
+    generado: new Date().toISOString(),
+  }
+}
+TABLAS.categorias_tarima = CAT_TARIMA.map(([nombre]) => ({ nombre }))
+TABLAS.comisarias = COMISARIAS_T.map(([nombre]) => ({ nombre }))
+
 // Realtime simulado: cada 4 segundos una sirena cambia de estado.
 function canal() {
   let alCambio = null
@@ -244,7 +316,7 @@ export const configuracionCompleta = true
 export const supabase = {
   from: consulta,
   rpc: (nombre, params) => new Promise((ok) => setTimeout(() => ok({
-    data: nombre === 'reporte_vecinos' ? reporteVecinos(params) : nombre === 'reporte_sirenas' ? reporteSirenas() : reporte(params),
+    data: nombre === 'reporte_vecinos' ? reporteVecinos(params) : nombre === 'reporte_sirenas' ? reporteSirenas() : nombre === 'reporte_tarima' ? reporteTarima(params) : reporte(params),
     error: null,
   }), 400)),
   channel: canal,
