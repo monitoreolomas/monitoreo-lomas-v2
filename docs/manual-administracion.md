@@ -601,17 +601,18 @@ Comandos (desde la carpeta del proyecto, en PowerShell):
 Cada app necesita su archivo `.env` (copiado de `.env.example`) con la URL de Supabase y la clave
 publishable.
 
-**Publicación (Cloudflare Pages)**: dos proyectos de Cloudflare Pages conectados al repositorio de
-GitHub, uno por app. Cada vez que se sube un cambio a `main`, Cloudflare compila y publica solo
-(Workers & Pages → el proyecto → Deployments muestra cada publicación; ahí también se puede volver
+**Publicación (Cloudflare)**: dos Workers de Cloudflare (con archivos estáticos) conectados al
+repositorio de GitHub, uno por app (`monitoreo-lomas-carga` y `monitoreo-lomas-reportes`). Cada vez que se sube un cambio a `main`, Cloudflare compila y publica solo
+(Workers & Pages → el Worker → Deployments muestra cada publicación; ahí también se puede volver
 a una anterior con "Rollback").
 
 | Ajuste | App de carga | App de reportes |
 |---|---|---|
 | Build command | `npm run build:carga` | `npm run build:reportes` |
 | Build output directory | `apps/carga/dist` | `apps/reportes/dist` |
+| Deploy command | `npx wrangler deploy --config apps/carga/wrangler.jsonc` | `npx wrangler deploy --config apps/reportes/wrangler.jsonc` |
 | Root directory | (vacío: la raíz del repositorio) | (vacío) |
-| Variables | `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` | las mismas |
+| Variables de compilación (Settings → Build) | `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` | las mismas |
 
 Los archivos `apps/*/public/_headers` agregan encabezados de seguridad (entre ellos, una política
 que solo permite conectarse a Supabase y que impide que buscadores indexen las apps). Si en el

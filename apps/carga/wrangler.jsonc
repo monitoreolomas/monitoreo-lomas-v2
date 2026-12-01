@@ -1,0 +1,12 @@
+// Publicación en Cloudflare (Workers con archivos estáticos).
+// Cloudflare compila con "npm run build:carga" y publica con:
+//   npx wrangler deploy --config apps/carga/wrangler.jsonc
+// "name" tiene que coincidir con el nombre del Worker creado en el panel de Cloudflare.
+{
+  "name": "monitoreo-lomas-carga",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

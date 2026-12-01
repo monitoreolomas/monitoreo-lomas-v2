@@ -160,7 +160,8 @@ publicada. El plan gratuito de Gemini no sirve hoy: Flash 503 (saturado), Pro 42
 los Flash Lite con `/diagnostico`; B) Gemini con facturación (recomendada para el análisis);
 C) Groq gratis. La red de la PC del usuario bloquea las APIs de IA: probar siempre desde Supabase.
 
-En curso: **publicación en Cloudflare Pages** (dos proyectos conectados a GitHub; `_headers` con
+En curso: **publicación en Cloudflare** (el panel creó Workers, no Pages: se publica con
+`apps/*/wrangler.jsonc` y deploy command `npx wrangler deploy --config apps/<app>/wrangler.jsonc`; `_headers` con
 CSP en `apps/*/public`; si se agrega un servicio externo, sumarlo a `connect-src`).
 
 ## Entorno
