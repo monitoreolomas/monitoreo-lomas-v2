@@ -19,6 +19,7 @@ import { Columnas } from '../graficos/Columnas.jsx'
 import { Indicador } from '../graficos/Indicador.jsx'
 import { Mapa } from '../graficos/Mapa.jsx'
 import { Segmentado } from '../graficos/Segmentado.jsx'
+import { BotonPdf, EncabezadoImpresion } from '../impresion.jsx'
 
 const TIPOS = ['Sistema', 'WhatsApp', 'Botmarket']
 const MAXIMO_DIAS_POR_DIA = 92 // en períodos más largos, la evolución va por mes
@@ -53,7 +54,16 @@ export function ReporteAlertas() {
           <h1>Reporte de alertas</h1>
           <p>WhatsApp, Botmarket y Sistema. Las alertas anuladas no se cuentan.</p>
         </div>
+        {r && <BotonPdf titulo="Reporte de alertas" />}
       </div>
+      <EncabezadoImpresion
+        titulo="Reporte de alertas"
+        detalle={[
+          periodo && `Período: ${formatearFecha(periodo.desde)} al ${formatearFecha(periodo.hasta)}${periodo.comparacion ? ` · comparado con ${formatearFecha(periodo.comparacion.desde)} al ${formatearFecha(periodo.comparacion.hasta)}` : ''}`,
+          `Tipo: ${f.tipos?.join(', ') ?? 'todos'} · Categoría: ${f.categorias?.join(', ') ?? 'todas'} · Zona: ${f.zonas?.join(', ') ?? 'todas'}`,
+          'Las alertas anuladas no se cuentan.',
+        ]}
+      />
 
       <div className="filtros" role="search" aria-label="Filtros del reporte">
         <SelectorPeriodo preset={f.preset} personalizado={f.personalizado} periodo={periodo} alCambiar={(c) => setF({ ...f, ...c })} />

@@ -44,7 +44,7 @@ export function Mapa({ zonas, valores, activa, alActivar, texto = 'alertas' }) {
   return (
     <div ref={(el) => { ref.current = el; tt.contenedor.current = el }} className="lienzo">
       {w > 0 && (
-        <svg width={w} height={h} role="img" aria-label="Mapa de zonas">
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Mapa de zonas">
           {conForma.map((z) => {
             const n = valores[z.nombre] ?? 0
             return (

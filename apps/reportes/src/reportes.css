@@ -131,6 +131,8 @@
   border-radius: 8px;
   transition: opacity 0.15s, background 0.15s;
 }
+/* Sin variación ni dato extra: no se reserva la cuarta columna (en tarjetas angostas dejaba la barra en 0) */
+.barra-fila.sin-cuarta { grid-template-columns: minmax(80px, 30%) minmax(0, 1fr) 92px; }
 .barra-fila:hover, .barra-fila.activa { background: var(--superficie-2); }
 .barra-fila.atenuada { opacity: 0.45; }
 .barra-nombre { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -224,6 +226,40 @@
 .tabla-datos th:first-child, .tabla-datos td:first-child { padding-left: 14px; }
 .tabla-datos .numerico { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ── PDF (impresión) ──────────────────────────────────────── */
+.solo-impresion { display: none; }
+.titulo-pagina .boton { margin-left: auto; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  /* Siempre en colores claros, aunque la PC esté en modo oscuro */
+  :root {
+    color-scheme: light;
+    --fondo: #ffffff; --superficie: #ffffff; --superficie-2: #f7f9fc; --superficie-3: #edf1f7;
+    --borde: #dfe4ec; --borde-fuerte: #cbd3df; --texto: #0f172a; --texto-2: #475569; --texto-3: #64748b;
+    --acento: #2563eb; --acento-suave: #eaf1ff;
+    --serie-sistema: #257de0; --serie-whatsapp: #00b894; --serie-botmarket: #f47230; --serie-sirena: #f2a600;
+    --serie-policia: #257de0; --serie-ambulancia: #00b894; --serie-bomberos: #ec4647; --serie-vg: #6a4ce2;
+    --serie-secuencial: #257de0; --grilla: #e7eaf0; --eje: #c2c8d2; --mezcla: 12%;
+    --sombra-1: none; --sombra-2: none; --sombra-3: none;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; font-size: 12px; }
+  .encabezado, .filtros, .no-imprimir, .tooltip, .grafico-cabecera .boton, .titulo-pagina { display: none !important; }
+  .solo-impresion { display: block; }
+  .encabezado-impresion { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--texto); }
+  .encabezado-impresion h1 { font-size: 20px; margin: 2px 0 4px; }
+  .encabezado-impresion p { margin: 0; color: var(--texto-2); }
+  .contenido, .contenido-ancho { max-width: none; padding: 0; }
+  .reporte-cuerpo.recargando { opacity: 1; }
+  .tarjeta, .indicador { break-inside: avoid; box-shadow: none; }
+  .reporte-grilla { gap: 10px; }
+  .indicadores { gap: 10px; margin-bottom: 10px; }
+  .grafico { padding: 12px 14px; }
+  .lienzo svg { max-width: 100%; height: auto; }
+  .tabla-contenedor, .tabla-datos { max-height: none; overflow: visible; }
+  .modulo-pestanias { display: none; }
+}
+
 @media (max-width: 1200px) {
   .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .indicador-principal { grid-column: span 2; }
@@ -239,4 +275,18 @@
   .indicador-principal .indicador-valor { font-size: 2.4rem; }
   .filtros { padding: 10px; }
   .filtro-periodo .control { min-width: 0; flex: 1; }
+}
+
+/* PDF: misma grilla que en una pantalla ancha (va al final para ganarle a los @media de ancho). */
+@media print {
+  .indicadores { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }
+  .indicador-principal { grid-column: auto; }
+  .indicador-principal .indicador-valor { font-size: 2.4rem; }
+  .ancho-mitad { grid-column: span 3; }
+  .ancho-tercio { grid-column: span 2; }
+  .ancho-dos-tercios { grid-column: span 4; }
+  .cambios { grid-template-columns: 1fr 1fr; }
+  .dos-columnas { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .segmentado > svg { width: 100%; height: 28px; }
+  .barra-variacion { display: flex; }
 }

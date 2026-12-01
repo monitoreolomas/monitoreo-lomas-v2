@@ -30,7 +30,9 @@ export function Barras({ filas, total, color = 'var(--serie-secuencial)', activa
         return (
           <li
             key={f.clave}
-            className={`barra-fila ${activa === f.clave ? 'activa' : ''} ${activa && activa !== f.clave ? 'atenuada' : ''}`}
+            className={`barra-fila ${activa === f.clave ? 'activa' : ''} ${activa && activa !== f.clave ? 'atenuada' : ''} ${
+              (f.anterior === undefined || f.anterior === null) && !f.textoExtra ? 'sin-cuarta' : ''
+            }`}
             onPointerEnter={() => alActivar?.(f.clave)}
             onPointerLeave={() => alActivar?.(null)}
           >

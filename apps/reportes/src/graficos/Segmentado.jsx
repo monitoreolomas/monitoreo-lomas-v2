@@ -16,7 +16,7 @@ export function Segmentado({ partes, conValores = true }) {
   return (
     <div className="segmentado" ref={(el) => { ref.current = el; tt.contenedor.current = el }}>
       {ancho > 0 && total > 0 && (
-        <svg width={ancho} height={28} role="img" aria-label={partes.map((p) => `${p.etiqueta} ${numero(p.n)}`).join(', ')}>
+        <svg width={ancho} height={28} viewBox={`0 0 ${ancho} 28`} preserveAspectRatio="none" role="img" aria-label={partes.map((p) => `${p.etiqueta} ${numero(p.n)}`).join(', ')}>
           {visibles.map((p) => {
             const w = (p.n / total) * espacio
             const texto = porcentaje(p.n, total)

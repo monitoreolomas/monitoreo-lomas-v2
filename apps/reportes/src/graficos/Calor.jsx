@@ -32,7 +32,7 @@ export function Calor({ matriz }) {
   return (
     <div ref={(el) => { ref.current = el; tt.contenedor.current = el }} className="lienzo">
       {ancho > 0 && (
-        <svg width={izquierda + 24 * (lado + 2)} height={alto} role="img" aria-label="Mapa de calor por día y hora">
+        <svg width={izquierda + 24 * (lado + 2)} height={alto} viewBox={`0 0 ${izquierda + 24 * (lado + 2)} ${alto}`} role="img" aria-label="Mapa de calor por día y hora">
           {matriz.map((fila, d) => (
             <g key={d}>
               <text x={izquierda - 8} y={d * (altoCelda + 2) + altoCelda / 2} dy="0.32em" textAnchor="end" className="texto-eje">{DIAS_CORTOS[d]}</text>

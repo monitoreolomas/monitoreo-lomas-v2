@@ -34,7 +34,7 @@ export function Columnas({ datos, color = 'var(--serie-secuencial)', cadaEtiquet
   return (
     <div ref={(el) => { ref.current = el; tt.contenedor.current = el }} className="lienzo">
       {ancho > 0 && (
-        <svg width={ancho} height={ALTO} role="img" aria-label="Gráfico de columnas">
+        <svg width={ancho} height={ALTO} viewBox={`0 0 ${ancho} ${ALTO}`} role="img" aria-label="Gráfico de columnas">
           {datos.map((d, i) =>
             d.sombreado ? (
               <rect key={`s${d.clave}`} x={MARGEN.izquierda + i * banda} y={MARGEN.arriba} width={banda} height={altoPlot} className="sombreado" />
