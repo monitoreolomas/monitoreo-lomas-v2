@@ -1,0 +1,114 @@
+# Historial del proyecto
+
+Recorrido de cómo se llegó al diseño actual (conversación del 30/11 y 01/12/2026), con los
+motivos de cada decisión. Para el estado actual y las reglas, ver `../CLAUDE.md`.
+
+## 1. Revisión del sistema anterior (30/11/2026)
+
+El sistema anterior (`alertas_dashboard` + `alertas_formulario`, React + Vite en Vercel, datos en
+Supabase y Google Sheets) se revisó completo. Problemas encontrados:
+
+**Seguridad (críticos)**
+- Token de la API de Novit escrito en el código del frontend (`App.jsx`) y en el historial de
+  git: visible para cualquiera que abriera la página. Debe considerarse comprometido.
+- La pantalla de Usuarios traía hasta 50.000 vecinos con todos sus campos (nombre, email, fecha
+  de nacimiento) usando la clave pública de Supabase: cualquiera podía descargar la base.
+- Ninguna de las dos apps tenía inicio de sesión. El formulario guardaba alertas con la clave
+  pública (cualquiera podía cargar alertas falsas) y `/api/tarima-form` escribía en el Sheet sin control.
+- El chat mandaba datos de vecinos (nombres, edades) a modelos gratuitos de OpenRouter.
+- La planilla de Tarima estaba publicada en la web con el link en el código.
+
+**Funcionamiento**
+- 3 de las 4 tareas de GitHub Actions apuntaban a archivos inexistentes.
+- Fechas fijas en el código (abril 2026) en filtros, en "hoy" y en el prompt del chat.
+- La sincronización vaciaba la tabla y la volvía a llenar (el reporte la veía vacía mientras tanto).
+- `APP_ENABLED` invertido; todo se calculaba en el navegador; `App.jsx` de ~1.900 líneas.
+
+**Decisión**: arrancar de cero (el usuario quiere agregar funciones y hacerlo bien desde la
+seguridad), reutilizando la lógica que funcionaba: normalización de datos de Novit, parser de
+la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramientas y reglas del chat.
+
+## 2. Diseño de v2
+
+- Dos apps (carga y reportes) sobre una única base en Supabase, con login obligatorio y roles.
+- Alertas: se evaluó conectarse en vivo a Novit vs. copiar los datos. Se eligió **copiar a
+  Supabase** (token solo en servidor, la API pagina de a poco y tiene bugs, los reportes y el
+  chat necesitan historia y agregaciones, no depender de la disponibilidad de Novit).
+  Finalmente el usuario decidió: bajada histórica única + carga manual diaria de todas las alertas.
+- Roles definidos con el usuario (ver tabla en CLAUDE.md). Los operadores no ven reportes;
+  cada encargado ve solo el reporte de su área.
+- Lo cargado no se borra ni se edita desde la app (ya había confirmación previa en el formulario
+  viejo). Las correcciones las hace el admin desde la tabla. Se sugirió anular con motivo.
+- Vecinos: solo edad, sexo, zona, DNI escaneado y plataforma (el nombre no interesa).
+- Sirenas: se mantienen, "en vivo" (no hay exportación en Novit).
+- Hosting: Cloudflare Pages en lugar de Vercel.
+- Chat: gratuito por ahora; Claude más adelante si el dueño del proyecto lo aprueba.
+
+## 3. API de Novit (hallazgos)
+
+- Base: `https://apis2.novit.gpesistemas.ar/monitoreo/` (endpoints `alertas`, `configvecinos`,
+  `sirenas`, `localidades`, `centrosMonitoreo`, `AlertaMensajes`). Autenticación `Bearer`.
+- La web que usan los operadores es `https://monitoreo.grupocontrol.ar` (Angular con service
+  worker: en DevTools las respuestas reales están en las filas con ⚙ de `ngsw-worker.js`).
+- Parámetros: `limit`, `page`, `sort` (ej. `-fechaCreacion`), `populate` (JSON con relaciones)
+  y `filter` (JSON estilo MongoDB: `$and`, `$or`, `$nor`, `$gte`, `$ne`...).
+- Centro de monitoreo COM Lomas de Zamora: `637d068478b7e1020fe3cec6`. La pantalla no filtra por
+  centro: Novit decide qué alertas ve cada usuario según su sesión.
+- `fechaCreacion` viene en **UTC** (una alerta de las 21:48 del 30/11 figura como 01/12 00:48).
+  En cambio, el **Excel exportado ya viene en hora Argentina** (verificado con la distribución por hora).
+- Campos útiles de una alerta: `counter` (el "ID #" de la pantalla), `boton.nombre` (categoría:
+  Ambulancia, Policía...), `localidad.nombre` (zona), `estadoActual`, `tiempoRespuesta` y
+  `tiempoResolucion` (en ms), `centroDerivado`, `sirena.chipId`, `creadoPorMonitoreo`,
+  `categoria.nombre` (prioridad: NORMAL...).
+- `configVecino` trae nombre, DNI, email, teléfono, fecha de nacimiento, foto y domicilio:
+  **nunca pedirlo**. `direccion` y `ubicacion` de la alerta suelen ser el domicilio del vecino.
+- Volumen: unas 80 alertas por día; 44 mil en total desde jun-2024.
+- El token que usaba el sistema viejo es de API (fijo) y servía para vecinos y sirenas; para
+  alertas no se probó. Hay que pedir uno nuevo de solo lectura.
+
+## 4. Histórico de alertas
+
+- Se exportó a Excel desde la pantalla de Novit (columnas: Fecha, Hora, Vecino, Estado Actual,
+  Zona, Dirección, Tiempo de Respuesta, Tiempo de Resolucion, Localidad, Tipo, Categoría,
+  Tipo original, Categoría original, Prioridad, Usuario). No trae el ID de la alerta; el usuario
+  decidió que no hace falta porque el histórico no cambia. Para evitar duplicados se usa una
+  **huella** (SHA-256 de la fila original completa).
+- Se descartan Vecino, Dirección y Usuario (operador). "Tipo" es la categoría (botón).
+- "Lomas" se traduce a "Lomas de Zamora"; "No cargado" (960 alertas) queda sin zona.
+- Tiempos en texto ("8m 49s", "1h 59m") pasados a segundos.
+- Resultado: 44.445 alertas (1 duplicada exacta descartada), Sirena 42%, Policía 30%.
+  "Tipo original" vino vacío en todo el histórico.
+- Fecha de corte: histórico hasta el 30/11/2026; carga manual desde el 01/12/2026. Falta
+  re-exportar el 30/11 completo (el export se hizo durante ese día).
+
+## 5. Histórico de Tarima
+
+- Hoja publicada del Google Sheet: 13.494 filas, columnas Marca temporal, Fecha evento, Horario
+  (12 h con a.m./p.m.), ¿Se ve por cámara?, Camara del Evento, Categoria, Comisaria, una columna
+  "Subcategoria X" por categoría, CGM y Subcategoria general.
+- Hallazgos y decisiones del usuario (01/12/2026):
+  - "Otros" tenía texto libre (497 descripciones): se guarda en `detalle` (decisión: detalle libre).
+  - Cada comisaría corresponde siempre a la misma zona: la zona se completa sola (decisión).
+  - ~27 fechas de evento imposibles (años 0026, 2029, posteriores a la carga): se usa la fecha
+    de carga (decisión).
+  - "Dto Bafield" → "Dto Banfield" (84 filas, que además tenían CGM "FALSE").
+  - Cámara vacía de mar-2025 a ago-2025 (el campo no existía) = sin dato.
+  - Variantes unificadas: "Violencia de género", "Vía pública", "Fuga" → "Fugó";
+    "Con aprendido" corregido a "Con aprehendido".
+- Resultado: 13.489 novedades (5 duplicadas descartadas), 10/03/2025 a 30/11/2026.
+
+## 6. Usuarios e inicio de sesión
+
+- El usuario prefirió **usuario y contraseña sin correos**. Se usa el correo ficticio
+  `<usuario>@monitoreo-lomas.local`, que Supabase aceptó.
+- Se desaconsejó una contraseña con patrón (ej. "lomasmuni2026"): contraseñas al azar,
+  distintas por persona, y cambio obligatorio en el primer inicio (migración 0006).
+- Primera versión: usuarios del director (`direccion`) y del admin.
+
+## 7. Entorno y repositorio
+
+- No se puede instalar Node en la máquina: se usa Node portable en `C:\Users\AD857964\tools\node`.
+- El proyecto se movió de OneDrive a `C:\Users\AD857964\proyectos\Monitoreo Lomas v2` porque el
+  Escritorio está redirigido a OneDrive y OneDrive no permite excluir carpetas (problema con
+  `node_modules`). Acceso directo en el Escritorio.
+- Primer commit `3732d44` (01/12/2026). Repositorio de GitHub todavía sin crear.

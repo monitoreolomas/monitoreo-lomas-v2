@@ -1,23 +1,40 @@
 # Monitoreo Lomas v2 · contexto del proyecto
 
 Reemplazo desde cero del sistema anterior de alertas y Tarima del municipio de Lomas de Zamora.
-El sistema anterior está en
-`C:\Users\AD857964\OneDrive - Golden Arch Development Corp\Escritorio\Variado\Alertas Monitoreo\`
-(`alertas_dashboard` y `alertas_formulario`) y se usa solo como fuente de código para reutilizar.
-El documento de diseño completo está en esa misma carpeta: `diseno\diseno-monitoreo-lomas.html`.
+El recorrido completo de cómo se llegó hasta acá (decisiones, motivos, hallazgos) está en
+`docs/historial.md`. Leerlo antes de tomar decisiones de diseño.
 
 Idioma: todo en español rioplatense (código, comentarios, textos de las apps y respuestas).
 
+## Cómo trabajar con el usuario
+
+- El usuario (admin y dueño del proyecto) no es desarrollador de tiempo completo: explicar en
+  lenguaje claro, paso a paso, con la ruta exacta de cada botón en Supabase/GitHub/Cloudflare.
+- El usuario aplica los cambios en Supabase a mano desde el **SQL Editor** (no hay CLI de
+  Supabase instalada). Darle archivos SQL listos para pegar y decirle qué resultado esperar.
+- **Migraciones: una vez aplicada, nunca se edita.** Cualquier cambio va en un archivo nuevo con
+  el número siguiente (ya pasó: editar la 0001 después de aplicada rompió una consulta).
+  Siempre probar con `supabase/pruebas/` antes de pasarle una migración.
+- Antes de decisiones que cambian el producto, preguntar (con opciones y una recomendada).
+- Nunca pedir ni escribir en el chat tokens, contraseñas ni la clave secret de Supabase.
+  Si el usuario pega datos personales de vecinos, no repetirlos.
+
 ## Qué se construye
 
-- **App de carga**: el usuario elige cargar una *alerta* (WhatsApp, Botmarket o Sistema) o una
-  *novedad de Tarima*. Antes de guardar muestra un resumen y pide confirmación. Lo cargado no se
-  edita ni se borra desde la app; las correcciones las hace el admin desde el panel de Supabase
-  (preferentemente anulando, con motivo).
+- **App de carga**: el usuario elige cargar una *alerta* o una *novedad de Tarima*. Antes de
+  guardar muestra un resumen y pide confirmación. Lo cargado no se edita ni se borra desde la
+  app; las correcciones las hace el admin desde el panel de Supabase (anulando, con motivo).
+  Muestra lo cargado hoy y en el mes, con exportación a CSV.
+  - Alerta: tipo (WhatsApp, Botmarket, Sistema), categoría (Sirena, Policía, Ambulancia,
+    Bomberos, Violencia de Género), zona (CGM), fecha y hora (por defecto, ahora; no futuras).
+  - Tarima: categoría → subcategoría dependiente (o *detalle* libre si es "Otros"), comisaría
+    (la zona se completa sola), ¿se ve por cámara? y número de cámara, fecha y hora.
 - **App de reportes**: el usuario elige el reporte de Alertas (incluye vecinos registrados y
-  sirenas en vivo) o el de Tarima. Incluye un chat de datos.
+  sirenas en vivo, y tiempos de respuesta/resolución) o el de Tarima. Incluye un chat de datos.
+  WhatsApp y Botmarket se muestran siempre (en 0 mientras no haya cargas).
 - **Stack (todo gratuito)**: Supabase (base, Auth, Edge Functions, pg_cron, Realtime) y
   Cloudflare Pages para el hosting (no Vercel: su plan gratuito es solo para uso no comercial).
+  Frontend previsto: React + Vite (como el sistema viejo), un repo con las dos apps y código compartido.
 - **Chat**: hoy un modelo gratuito (Gemini, Groq u OpenRouter) detrás de una capa intermedia;
   más adelante Claude, cuando el dueño del proyecto lo apruebe. El chat solo consulta totales
   y agrupaciones mediante funciones definidas por nosotros, nunca registros de personas.
@@ -34,38 +51,34 @@ Idioma: todo en español rioplatense (código, comentarios, textos de las apps y
 | admin | 1 (el dueño del repo) | sí | sí | sí | sí |
 
 Quienes cargan ven lo cargado en el mes en curso (para evitar duplicados).
+Primera versión: solo existen dos usuarios, el del director (`direccion`) y el del admin.
 
 ## Inicio de sesión
 
 - **Usuario y contraseña, sin correos** (decisión del usuario). En Supabase Auth cada cuenta
-  usa el correo ficticio `<usuario>@monitoreo-lomas.local`; la pantalla de login pide solo el
-  usuario y le agrega el dominio. Sin recuperación por correo: el admin resetea desde el panel.
+  usa el correo ficticio `<usuario>@monitoreo-lomas.local` (confirmado: Supabase lo acepta);
+  la pantalla de login pide solo el usuario y le agrega el dominio. Sin recuperación por correo:
+  el admin resetea desde el panel y vuelve a poner `debe_cambiar_clave = true`.
 - Contraseña inicial al azar (mínimo 12 caracteres), distinta por persona. Si
   `perfiles.debe_cambiar_clave` es true, la app obliga a cambiarla (`supabase.auth.updateUser`)
   y después llama a `public.marcar_clave_cambiada()`.
-- Una cuenta por persona, nunca compartida.
-- Confirmado en el proyecto real: Supabase acepta el dominio `.local` (ya se creó un usuario).
-- Primera versión: solo dos usuarios, el del director (rol `direccion`) y el del dueño del
-  proyecto (rol `admin`). Los otros cinco se crean más adelante.
+- Una cuenta por persona, nunca compartida (la base registra el autor de cada carga).
 
 ## Fuentes de datos
 
-- **Alertas**: histórico exportado una vez desde Novit (monitoreo.grupocontrol.ar) como Excel,
-  convertido con `scripts/bajada-alertas/convertir-excel.mjs` y cargado como tipo `Sistema`,
-  origen `historico`. Desde el 01/12/2026 todas se cargan a mano en la app de carga.
-  Histórico: 44.445 alertas, 12/06/2024 a 30/11/2026. Las horas del Excel ya están en hora Argentina.
-- **Tarima**: histórico en un Google Sheet, convertido con `scripts/importar-tarima/convertir-sheet.mjs`
-  (13.489 novedades, 10/03/2025 a 30/11/2026); después, solo el formulario. Decisiones (01/12/2026):
-  "Otros" lleva `detalle` en texto libre; la zona (CGM) sale sola de la comisaría
-  (`comisarias.cgm`); fechas de evento imposibles se reemplazan por la fecha de carga;
-  cámara vacía en el histórico = sin dato (antes de sep-2025 no se preguntaba).
-  Las reglas de la carga manual están en `privado.validar_tarima()` (migración 0007).
-- **Vecinos**: tarea diaria desde la API de Novit (`apis2.novit.gpesistemas.ar/monitoreo/configvecinos`).
-  La API no devuelve todo sin filtro: hay que pedir por `appType` (android, ios, web, null).
-  Se guardan solo año de nacimiento, sexo, zona, barrio, DNI escaneado, plataforma, activo y alta.
-- **Sirenas**: tarea cada 2 a 5 minutos desde `.../monitoreo/sirenas` (páginas de 15).
-  La base registra sola el historial de cambios online/offline.
-- Centro de monitoreo de Lomas en Novit: `637d068478b7e1020fe3cec6`.
+- **Alertas**: histórico exportado una vez desde Novit como Excel, convertido con
+  `scripts/bajada-alertas/convertir-excel.mjs` y cargado como tipo `Sistema`, origen `historico`
+  (44.445 alertas, 12/06/2024 a 30/11/2026). Desde el 01/12/2026 todas se cargan a mano.
+  No hay histórico de WhatsApp ni Botmarket.
+- **Tarima**: histórico del Google Sheet, convertido con `scripts/importar-tarima/convertir-sheet.mjs`
+  (13.489 novedades, 10/03/2025 a 30/11/2026). Desde ahora, solo el formulario nuevo.
+  Reglas de la carga manual: `privado.validar_tarima()` (migración 0007).
+- **Vecinos**: tarea diaria desde la API de Novit (`configvecinos`), pidiendo por `appType`
+  (android, ios, web, null) porque sin filtro la API no devuelve todos. Se guardan solo año de
+  nacimiento, sexo, zona, barrio, DNI escaneado, plataforma, activo y alta.
+- **Sirenas**: tarea cada 2 a 5 minutos desde `sirenas` (páginas de 15). La base registra sola
+  el historial de cambios online/offline (`sirenas_historial`).
+- Detalles de la API de Novit (endpoints, filtros, zonas horarias): ver `docs/historial.md`.
 
 ## Reglas que no se negocian
 
@@ -74,52 +87,57 @@ Quienes cargan ven lo cargado en el mes en curso (para evitar duplicados).
 - No se guardan nombre, DNI, email, teléfono, foto ni dirección de vecinos (Ley 25.326).
   Nunca pedir `configVecino` a la API de Novit.
 - Ningún archivo con datos (`salida/`, `*.csv`) se sube a git.
-- Todas las tablas con RLS; los permisos se resuelven en `privado.*` (ver migración 0001).
+- Todas las tablas con RLS; los permisos se resuelven en `privado.*` (migración 0001).
+  Desde las apps solo se puede agregar (select + insert), nunca update/delete.
 - Fechas siempre en hora Argentina (`America/Argentina/Buenos_Aires`); nada de fechas fijas en el código.
 - Los cálculos de los reportes se hacen en la base (vistas o funciones), no en el navegador.
 
-## Estado (01/12/2026)
+## Supabase
 
-Hecho:
-- `supabase/migrations/0001`–`0007`: roles, catálogos, alertas, Tarima, vecinos, sirenas,
-  sync, datos iniciales, cambio de contraseña y ajustes de Tarima. Probado en PGlite con
-  `supabase/pruebas/` (todas las pruebas OK).
-- `supabase/importacion/`: importación de los históricos de alertas y Tarima (probadas con los CSV reales).
-- `scripts/bajada-alertas/`: conversor del Excel de Novit y script alternativo por API.
-- `scripts/importar-tarima/`: conversor del Google Sheet de Tarima.
-
-Supabase (proyecto `ckmmpbcktrepfiiycemj`, URL `https://ckmmpbcktrepfiiycemj.supabase.co`):
-- La clave publishable va en el `.env` de cada app (es pública por diseño; los permisos los da RLS).
+- Proyecto `ckmmpbcktrepfiiycemj`, URL `https://ckmmpbcktrepfiiycemj.supabase.co`, región São Paulo.
+- La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
+  da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Verificado desde afuera: sin sesión, todas las tablas devuelven permission denied.
+- Aplicado en el proyecto real: migraciones 0001–0007, históricos de alertas y Tarima,
+  usuarios del director y del admin.
+- Verificado desde afuera (01/12/2026): sin sesión, todas las tablas devuelven permission denied.
 
-- No hay histórico de WhatsApp ni Botmarket (decisión del usuario, 01/12/2026): esas alertas
-  existen solo desde que se cargan en el formulario nuevo. El reporte las muestra igual,
-  en 0 mientras no haya cargas (no ocultar los indicadores).
+## Estado y próximos pasos (01/12/2026)
+
+Hecho (commit `3732d44`): base de datos (0001–0007), importaciones, scripts de conversión,
+prueba de migraciones y permisos (`supabase/pruebas/`, todas OK).
 
 Pendiente del usuario:
-- Pedir a Novit un token nuevo de solo lectura (el viejo quedó expuesto en el código anterior).
 - Desactivar el registro abierto en Supabase (Authentication → Sign In / Providers →
-  "Allow new users to sign up"). Al 01/12/2026 seguía activo (`/auth/v1/settings` → disable_signup: false).
-- Borrar el export crudo de Novit (`scripts/bajada-alertas/salida/alertas historico.csv`):
-  tiene nombres y direcciones de vecinos y ya no hace falta (el histórico está importado).
-- Crear el repositorio privado `monitoreo-lomas-v2` en GitHub y una cuenta de Cloudflare.
-- Re-exportar el 30/11/2026 completo y reimportarlo (la huella evita duplicados).
-
-Aplicado en el Supabase real (01/12/2026): migraciones 0001–0007, histórico de alertas,
-histórico de Tarima, usuarios del director y del admin.
+  "Allow new users to sign up"). Al 01/12/2026 seguía activo; verificar con
+  `GET /auth/v1/settings` (header `apikey`) → `disable_signup` tiene que ser `true`.
+- Borrar el export crudo de Novit (`scripts/bajada-alertas/salida/alertas historico.csv`, tiene
+  nombres y direcciones de vecinos) y también de la papelera de OneDrive.
+- Pedir a Novit un token nuevo de solo lectura (el viejo quedó expuesto en el código anterior).
+- Crear el repositorio privado vacío `monitoreo-lomas-v2` en GitHub y conectarlo
+  (`git remote add origin ...` + `git push -u origin main`). Crear cuenta de Cloudflare.
+- Re-exportar el 30/11/2026 completo de Novit y reimportarlo (la huella evita duplicados).
 
 Próximos pasos de desarrollo:
-1. ~~Importación del Google Sheet de Tarima~~ (hecho y aplicado).
-2. ~~Importación de WhatsApp y Botmarket~~ (descartado: no hay histórico).
-3. App de carga.
-4. Tareas automáticas de vecinos y sirenas (Edge Functions + pg_cron).
-5. App de reportes (con tiempos de respuesta y resolución, nuevos respecto del sistema viejo).
-6. Chat.
+1. **App de carga** (siguiente). Primero: estructura del repo (apps/carga, apps/reportes,
+   packages/compartido), login con usuario, cambio de contraseña obligatorio, elección de
+   módulo según rol, formularios con confirmación, listado del día y del mes.
+2. Tareas automáticas de vecinos y sirenas (Edge Functions + pg_cron), con `sync_ejecuciones`.
+3. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
+4. Chat.
+5. Publicación en Cloudflare Pages.
 
 ## Entorno
 
 - Node portable v26.13.1 en `C:\Users\AD857964\tools\node` (no se puede instalar Node en la
-  máquina). Está en el PATH del usuario.
+  máquina; está en el PATH del usuario). Si un comando no encuentra `node`, anteponer
+  `$env:Path = "C:\Users\AD857964\tools\node;$env:Path"`.
 - El proyecto está en `C:\Users\AD857964\proyectos\Monitoreo Lomas v2`, fuera de OneDrive a
-  propósito (por `node_modules`). El respaldo es GitHub: commitear y pushear seguido.
+  propósito (el Escritorio está redirigido a OneDrive y no se pueden excluir carpetas).
+  Hay un acceso directo en el Escritorio. El respaldo es GitHub: commitear y pushear seguido.
+- Las pruebas de la base usan PGlite; ya está instalado en `C:\Users\AD857964\tools\pg-prueba`
+  (ahí también corre `probar.mjs`, que es el mismo que `supabase/pruebas/probar-migraciones.mjs`).
+- Sistema viejo (solo para reutilizar código):
+  `C:\Users\AD857964\OneDrive - Golden Arch Development Corp\Escritorio\Variado\Alertas Monitoreo\`
+  (`alertas_dashboard`, `alertas_formulario`). Documento de diseño v2 en esa carpeta:
+  `diseno\diseno-monitoreo-lomas.html`.
