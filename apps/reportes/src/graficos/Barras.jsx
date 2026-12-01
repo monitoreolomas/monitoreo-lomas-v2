@@ -1,0 +1,55 @@
+// Barras horizontales ordenadas (categorías, zonas, turnos). Cada fila: nombre, barra,
+// valor en la punta y, si hay comparación, la variación contra el período anterior.
+// Barra de 14 px con punta redondeada de 4 px; base recta sobre una misma línea.
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { numero, porcentaje, variacion } from '@monitoreo/compartido/formatos.js'
+
+export function Variacion({ actual, anterior, compacta = false }) {
+  const v = variacion(actual, anterior)
+  if (!v) return null
+  const Icono = v.signo > 0 ? ArrowUpRight : v.signo < 0 ? ArrowDownRight : Minus
+  return (
+    <span className={`variacion ${compacta ? 'variacion-compacta' : ''}`} title={`Período anterior: ${numero(anterior)}`}>
+      <Icono size={13} /> {v.texto}
+    </span>
+  )
+}
+
+/**
+ * filas: [{ clave, etiqueta, icono?, color?, n, anterior? }]
+ * total: para mostrar el porcentaje de cada fila.
+ * activa / alActivar: resaltar una fila (se sincroniza con el mapa).
+ */
+export function Barras({ filas, total, color = 'var(--serie-secuencial)', activa, alActivar, conPorcentaje = true }) {
+  const max = Math.max(1, ...filas.map((f) => f.n))
+  return (
+    <ul className="barras" role="list">
+      {filas.map((f) => {
+        const Icono = f.icono
+        return (
+          <li
+            key={f.clave}
+            className={`barra-fila ${activa === f.clave ? 'activa' : ''} ${activa && activa !== f.clave ? 'atenuada' : ''}`}
+            onPointerEnter={() => alActivar?.(f.clave)}
+            onPointerLeave={() => alActivar?.(null)}
+          >
+            <span className="barra-nombre">
+              {Icono && <Icono size={15} style={{ color: f.color }} />}
+              {f.etiqueta}
+            </span>
+            <span className="barra-pista">
+              {f.n > 0 && <span className="barra" style={{ width: `${(f.n / max) * 100}%`, background: f.color ?? color }} />}
+            </span>
+            <span className="barra-valor">
+              <strong>{numero(f.n)}</strong>
+              {conPorcentaje && total > 0 && <small>{porcentaje(f.n, total)}</small>}
+            </span>
+            {f.anterior !== undefined && f.anterior !== null && (
+              <span className="barra-variacion"><Variacion actual={f.n} anterior={f.anterior} compacta /></span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

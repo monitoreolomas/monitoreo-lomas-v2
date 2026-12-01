@@ -169,3 +169,22 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   subcategoría/detalle y se omite la zona para que entre la tabla; el CSV sigue con todo aparte.
 - Vista previa sin Supabase: `npm run vista-previa -w apps/carga` (datos inventados en
   `apps/carga/vista-previa/`). Capturas con Edge vía playwright-core en `C:\Users\AD857964\tools\capturas`.
+
+## 11. App de reportes · etapa 1: alertas (01/12/2026)
+
+- Decisiones del usuario: reportes completos por etapas (1 alertas, 2 vecinos y sirenas en vivo,
+  3 Tarima, 4 chat); al abrir, mes en curso comparado con el mismo tramo del mes anterior;
+  turnos como el sistema viejo **pero los feriados y asuetos usan el horario de fin de semana**
+  (el tablero viejo no lo contemplaba); tiempos de respuesta: mostrar el histórico.
+- Migración 0010: tabla `feriados` (75 feriados nacionales 2024–2027 de api.argentinadatos.com;
+  los asuetos los agrega el admin), `privado.turno()`, `privado.es_horario_finde()` y
+  `public.reporte_alertas(...)`, que devuelve todo el reporte en un JSON. La primera versión
+  tardaba 24 s con el histórico completo en PGlite (subconsultas por día); reescrita con
+  agrupaciones: 2,4 s en PGlite (en Postgres real, bastante menos).
+- Colores de tipos y categorías de alerta validados con el validador de la pauta dataviz
+  (daltonismo, claro y oscuro): la paleta original fallaba (Ambulancia rojo vs Bomberos naranja).
+  Quedó: Sirena ámbar, Policía azul, Ambulancia verde agua, Bomberos rojo, VG violeta; tipos
+  Sistema azul, WhatsApp verde agua, Botmarket naranja. Variables `--serie-*` en estilos.css.
+- Gráficos en SVG propio (sin librerías): columnas, barras, segmentado, mapa de calor y mapa
+  de zonas dibujado con los polígonos de `cgm` (sin mapas de terceros). Todos con "ver tabla".
+- Vista previa con datos inventados: `npm run vista-previa -w apps/reportes` (puerto 5198).

@@ -138,11 +138,14 @@ Hecho (01/12/2026): **tareas automáticas** (`supabase/functions/sincronizar-nov
 0008, `supabase/tareas/`). Probadas con `supabase/pruebas/probar-sincronizacion.mjs`
 (`--novit` lee la API real sin escribir) y la prueba de migraciones. Aplicadas y funcionando.
 
-Próximos pasos de desarrollo:
-1. Probar la app de carga con el usuario del admin (alerta, Tarima con "Otros", cámara,
-   fecha de ayer, duplicado, CSV) y ajustar.
-2. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
-3. Chat.
+Hecho (01/12/2026): app de carga probada por el usuario y renovada visualmente; **app de
+reportes etapa 1 (alertas)** con migración 0010 (feriados, turnos, `reporte_alertas`).
+Falta: aplicar la 0010 en Supabase y probar el reporte con datos reales.
+
+Próximos pasos de desarrollo (reportes por etapas, decisión del usuario):
+1. Etapa 2: vecinos registrados y sirenas en vivo dentro del reporte de alertas.
+2. Etapa 3: reporte de Tarima (riesgo, cámaras, comisarías).
+3. Etapa 4: chat.
 4. Publicación en Cloudflare Pages.
 
 ## Entorno

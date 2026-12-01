@@ -1,0 +1,219 @@
+/* Estilos propios de la app de reportes (los comunes están en compartido/estilos.css). */
+
+.contenido-ancho { max-width: 1440px; }
+
+/* ── Filtros ──────────────────────────────────────────────── */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-1);
+}
+.filtro-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.filtro-periodo .control { min-width: 210px; }
+.filtro-periodo .control select { min-height: 40px; padding-top: 7px; padding-bottom: 7px; background-position: calc(100% - 18px) 17px, calc(100% - 13px) 17px; }
+.filtro-fechas { display: flex; align-items: center; gap: 6px; }
+.filtro-fechas input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-chico); background: var(--superficie); }
+.filtro-resumen { font-size: 0.82rem; color: var(--texto-3); }
+.filtro-cargando { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.multiseleccion { position: relative; }
+.multiseleccion .boton { font-weight: 500; }
+.multiseleccion-titulo { color: var(--texto-3); font-weight: 600; }
+.filtro-activo { border-color: var(--acento); background: var(--acento-suave); }
+.desplegable {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 240px;
+  max-height: 340px;
+  overflow: auto;
+  padding: 6px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: var(--sombra-3);
+}
+.desplegable hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 0; }
+.desplegable-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.desplegable-opcion:hover { background: var(--superficie-3); }
+.tilde { display: inline-grid; place-items: center; width: 16px; color: var(--acento); }
+
+/* ── Estructura del reporte ───────────────────────────────── */
+.reporte-cuerpo { transition: opacity 0.2s; }
+.reporte-cuerpo.recargando { opacity: 0.55; pointer-events: none; }
+.reporte-grilla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.grafico { padding: 18px 20px 20px; min-width: 0; }
+.ancho-completo { grid-column: span 6; }
+.ancho-mitad { grid-column: span 3; }
+.ancho-tercio { grid-column: span 2; }
+.ancho-dos-tercios { grid-column: span 4; }
+.grafico-cabecera { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+.grafico-titulos { flex: 1; min-width: 0; }
+.grafico-titulos h2 { font-size: 1rem; }
+.grafico-titulos p { margin: 2px 0 0; font-size: 0.82rem; color: var(--texto-3); }
+.insignia-chica { width: 30px; height: 30px; border-radius: 9px; }
+.boton-chico { height: 30px; padding: 0 9px; font-size: 0.82rem; gap: 5px; }
+.subtitulo-grafico { margin: 18px 0 8px; font-size: 0.82rem; font-weight: 650; color: var(--texto-2); }
+.lienzo { position: relative; width: 100%; }
+.lienzo svg { display: block; overflow: visible; }
+.sin-datos { padding: 36px 12px; text-align: center; color: var(--texto-3); font-size: 0.9rem; }
+
+/* ── Indicadores ──────────────────────────────────────────── */
+.indicadores { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.indicadores-chicos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+.indicadores-chicos .indicador { box-shadow: none; background: var(--superficie-2); }
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-2);
+  min-width: 0;
+}
+.indicador-etiqueta { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--texto-2); }
+.indicador-etiqueta svg { color: var(--texto-3); }
+.indicador-valor { font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.indicador-principal .indicador-valor { font-size: 3rem; letter-spacing: -0.03em; }
+.indicador-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.82rem; }
+.indicador-pie .nota { font-size: 0.8rem; }
+
+.variacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: var(--superficie-3);
+  color: var(--texto-2);
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.variacion-compacta { padding: 0 6px 0 4px; font-size: 0.74rem; }
+
+.par-indicadores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mini-indicador { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--borde); }
+.mini-indicador strong { font-size: 1.3rem; font-weight: 650; }
+.mini-indicador span { font-size: 0.82rem; font-weight: 600; color: var(--texto-2); }
+.mini-indicador small { font-size: 0.76rem; color: var(--texto-3); }
+
+/* ── Barras horizontales ──────────────────────────────────── */
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.barra-fila {
+  display: grid;
+  grid-template-columns: minmax(110px, 30%) minmax(0, 1fr) 92px 74px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  transition: opacity 0.15s, background 0.15s;
+}
+.barra-fila:hover, .barra-fila.activa { background: var(--superficie-2); }
+.barra-fila.atenuada { opacity: 0.45; }
+.barra-nombre { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-pista { position: relative; height: 14px; }
+.barra { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 0 4px 4px 0; }
+.barra-valor { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; font-variant-numeric: tabular-nums; }
+.barra-valor strong { font-size: 0.9rem; font-weight: 650; }
+.barra-valor small { font-size: 0.75rem; color: var(--texto-3); }
+.barra-variacion { display: flex; justify-content: flex-end; }
+.segmentado + .barras { margin-top: 14px; }
+
+/* ── Segmentado y leyenda ─────────────────────────────────── */
+.segmentado { position: relative; }
+.segmentado-vacio { height: 28px; border-radius: 4px; background: var(--superficie-3); }
+.texto-dentro { fill: #fff; font-size: 12px; font-weight: 650; }
+.leyenda { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.84rem; color: var(--texto-2); }
+.leyenda li { display: flex; align-items: center; gap: 6px; }
+.leyenda strong { color: var(--texto); font-variant-numeric: tabular-nums; }
+.leyenda-muestra { width: 10px; height: 10px; border-radius: 3px; }
+.leyenda-icono { color: var(--texto-3); }
+
+/* ── Ejes, grilla y marcas SVG ────────────────────────────── */
+.grilla { stroke: var(--grilla); stroke-width: 1; }
+.eje { stroke: var(--eje); stroke-width: 1; }
+.texto-eje { fill: var(--texto-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.texto-valor { fill: var(--texto); font-size: 11px; font-weight: 650; }
+.sombreado { fill: var(--superficie-3); opacity: 0.7; }
+.marca { cursor: default; outline: none; }
+.marca:hover path, .marca:focus-visible path { filter: brightness(1.12); }
+.marca:focus-visible { outline: 2px solid var(--acento); }
+.celda:hover, .celda:focus-visible { stroke: var(--texto); stroke-width: 1.5; }
+.nota-grafico { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 0.78rem; color: var(--texto-3); }
+.muestra-sombreado { width: 14px; height: 10px; border-radius: 2px; background: var(--superficie-3); border: 1px solid var(--borde); }
+.escala { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.78rem; color: var(--texto-3); }
+.escala-barra {
+  width: 140px;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--serie-secuencial) 12%, var(--superficie)), var(--serie-secuencial));
+}
+.zona { stroke: var(--superficie); stroke-width: 1.5; transition: opacity 0.15s; }
+.zona:hover, .zona.activa { stroke: var(--texto); stroke-width: 2; }
+
+/* ── Tooltip ──────────────────────────────────────────────── */
+.tooltip {
+  position: absolute;
+  z-index: 12;
+  transform: translate(-50%, calc(-100% - 12px));
+  min-width: 150px;
+  padding: 9px 11px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  box-shadow: var(--sombra-3);
+  pointer-events: none;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.tooltip-titulo { margin-bottom: 4px; color: var(--texto-3); font-size: 0.76rem; font-weight: 600; }
+.tooltip-fila { display: flex; align-items: center; gap: 7px; }
+.tooltip-fila strong { min-width: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tooltip-fila span { color: var(--texto-2); }
+.tooltip-clave { width: 10px; height: 2px; border-radius: 1px; }
+
+/* ── Tablas de datos ──────────────────────────────────────── */
+.tabla-datos { overflow: auto; max-height: 420px; border: 1px solid var(--borde); border-radius: 10px; }
+.tabla-datos th, .tabla-datos td { padding: 8px 12px; }
+.tabla-datos th:first-child, .tabla-datos td:first-child { padding-left: 14px; }
+.tabla-datos .numerico { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1200px) {
+  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .indicador-principal { grid-column: span 2; }
+  .ancho-tercio, .ancho-dos-tercios { grid-column: span 6; }
+}
+@media (max-width: 860px) {
+  .ancho-mitad { grid-column: span 6; }
+  .indicadores-chicos { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .barra-fila { grid-template-columns: minmax(90px, 34%) minmax(0, 1fr) 70px; }
+  .barra-variacion { display: none; }
+  .indicador-principal .indicador-valor { font-size: 2.4rem; }
+  .filtros { padding: 10px; }
+  .filtro-periodo .control { min-width: 0; flex: 1; }
+}
