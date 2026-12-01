@@ -226,6 +226,28 @@ await prueba('/diagnostico lista modelos y prueba si cada modelo usa herramienta
   assert.match(r.respuesta, /gemini-x-pro/)
   assert.ok(!/embedding/.test(r.respuesta))
 })
+await prueba('/diagnostico con modelos: prueba cada uno normal y con razonamiento bajo, en paralelo', async () => {
+  const pedidos = []
+  globalThis.fetch = async (url, op) => {
+    if (String(url).endsWith('/models')) return Response.json({ data: [] })
+    const c = JSON.parse(op.body)
+    pedidos.push(`${c.model}/${c.reasoning_effort ?? '-'}`)
+    return Response.json({ choices: [{ message: llamada('contar_alertas', {}) }] })
+  }
+  const r = await (await pedir(baseSimulada(ADMIN), pregunta('/diagnostico gemini-a gemini-b'))).json()
+  assert.deepEqual(pedidos.sort(), ['gemini-a/-', 'gemini-a/low', 'gemini-b/-', 'gemini-b/low'])
+  assert.match(r.respuesta, /gemini-b \(razonamiento low\): OK/)
+})
+await prueba('el razonamiento configurado se manda al modelo', async () => {
+  modeloSimulado([{ content: 'ok' }])
+  ENV.CHAT_RAZONAMIENTO = 'low'
+  await pedir(baseSimulada(), pregunta('hola'))
+  delete ENV.CHAT_RAZONAMIENTO
+  assert.equal(pedidosAlModelo[0].reasoning_effort, 'low')
+  modeloSimulado([{ content: 'ok' }])
+  await pedir(baseSimulada(), pregunta('hola'))
+  assert.equal(pedidosAlModelo[0].reasoning_effort, undefined)
+})
 await prueba('/diagnostico no hace nada especial para quien no es admin', async () => {
   modeloSimulado([{ content: 'respuesta normal' }])
   const r = await (await pedir(baseSimulada(), pregunta('/diagnostico'))).json()

@@ -342,7 +342,7 @@ Para reanudar, correr de nuevo `supabase/tareas/2-programar.sql`.
 |---|---|
 | `NOVIT_TOKEN` | Token de la API de Novit |
 | `CLAVE_TAREAS` | Clave con la que pg_cron llama a `sincronizar-novit`; tiene que ser igual a la guardada en Vault (`clave_tareas`) |
-| `CHAT_CLAVE`, `CHAT_MODELO`, `CHAT_MODELO_ANALISIS`, `CHAT_URL` | Chat de datos (sección 8) |
+| `CHAT_CLAVE`, `CHAT_MODELO`, `CHAT_MODELO_ANALISIS`, `CHAT_URL`, `CHAT_RAZONAMIENTO`, `CHAT_RAZONAMIENTO_ANALISIS` | Chat de datos (sección 8) |
 | `CLAVE_PUBLICA` | Solo si hiciera falta: la clave publishable para el chat |
 
 Para comprobar `CLAVE_TAREAS` sin mostrarla, se compara la "huella" (SHA256) que muestra la
@@ -368,7 +368,8 @@ Las funciones se publican desde el panel (no hay CLI instalada):
   (alertas, Tarima, vecinos, sirenas) que corren con los permisos de quien pregunta. No recibe datos
   de personas.
 - Secretos: `CHAT_CLAVE` (clave del proveedor), `CHAT_MODELO` (modelo para preguntas rápidas),
-  `CHAT_MODELO_ANALISIS` (opcional, modelo para el botón "Análisis"), `CHAT_URL` (opcional; si no
+  `CHAT_MODELO_ANALISIS` (opcional, modelo para el botón "Análisis"), `CHAT_RAZONAMIENTO` y
+  `CHAT_RAZONAMIENTO_ANALISIS` (opcionales: `low` hace que el modelo piense menos y responda más rápido), `CHAT_URL` (opcional; si no
   está, usa Gemini).
 - **Cambiar de proveedor**: cualquier proveedor con formato "chat completions" de OpenAI sirve
   (Gemini, Groq, OpenRouter y, más adelante, Claude). Se cambian `CHAT_URL`, `CHAT_MODELO` y
@@ -376,7 +377,9 @@ Las funciones se publican desde el panel (no hay CLI instalada):
 - **Límites por persona**: 40 preguntas por hora y 200 por día; 10 análisis por hora y 30 por día
   (migraciones 0016 y 0017). Solo se guarda cuándo preguntó cada uno, nunca el texto.
 - **Diagnóstico**: con el usuario admin, escribir `/diagnostico` en el chat: lista los modelos que
-  habilita la clave y prueba si cada modelo configurado responde y sabe consultar datos. Además, al
+  habilita la clave y prueba si cada modelo configurado responde y sabe consultar datos.
+  `/diagnostico modelo1 modelo2` (hasta 6) compara esos modelos, normal y con razonamiento bajo,
+  con el tiempo de cada uno. Además, al
   admin los errores del chat le muestran el detalle que devolvió el proveedor. También: Edge
   Functions → chat-datos → **Logs** → líneas que empiezan con `chat-datos:`.
 

@@ -17,6 +17,8 @@
 //   CHAT_MODELO   modelo para preguntas puntuales (un Flash: rápido y con más cupo)
 //   CHAT_MODELO_ANALISIS  opcional: modelo más potente para el botón "Análisis" (si falta, usa CHAT_MODELO)
 //   CHAT_URL      opcional; por defecto, el endpoint compatible con OpenAI de Gemini
+//   CHAT_RAZONAMIENTO / CHAT_RAZONAMIENTO_ANALISIS  opcionales: cuánto "piensa" el modelo
+//                 (none, minimal, low, medium, high). "low" acelera mucho las preguntas.
 // Cualquier proveedor con formato "chat completions" de OpenAI sirve (Groq, OpenRouter...):
 // se cambian los tres secretos y listo.
 // SUPABASE_URL y SUPABASE_ANON_KEY los pone Supabase solo. Si el proyecto no tiene la clave anon
@@ -337,11 +339,16 @@ ${analisis
 }
 
 // ── Modelo ──────────────────────────────────────────────────────────────────
-async function llamarModelo(env, mensajes, herramientas, { modelo, temperatura, espera }) {
+// `razonamiento` (opcional): cuánto "piensa" el modelo antes de responder (none, minimal, low,
+// medium, high). Menos razonamiento = respuestas mucho más rápidas en los modelos de Gemini.
+async function llamarModelo(env, mensajes, herramientas, { modelo, temperatura, espera, razonamiento }) {
   const res = await fetch(env('CHAT_URL') || URL_GEMINI, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('CHAT_CLAVE')}` },
-    body: JSON.stringify({ model: modelo, messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: temperatura }),
+    body: JSON.stringify({
+      model: modelo, messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: temperatura,
+      reasoning_effort: razonamiento || undefined,
+    }),
     signal: AbortSignal.timeout(espera),
   })
   const texto = await res.text()
@@ -382,7 +389,7 @@ function detalleDelProveedor(e) {
 // ── Diagnóstico (solo admin: escribir /diagnostico en el chat) ──────────────
 // Lista los modelos que habilita la clave y prueba si cada modelo configurado
 // sabe usar herramientas (lo que necesita el chat para consultar los reportes).
-export async function diagnosticar(env) {
+export async function diagnosticar(env, pedidos = []) {
   const url = env('CHAT_URL') || URL_GEMINI
   const lineas = [`**Diagnóstico del chat**`, `Proveedor: ${new URL(url).host}`]
   try {
@@ -396,22 +403,34 @@ export async function diagnosticar(env) {
     }
   } catch (e) { lineas.push(`- Lista de modelos: ${e.name}: ${e.message}`) }
 
-  const herramienta = [{ type: 'function', function: { name: 'contar_alertas', description: 'Cuenta las alertas de un día.', parameters: { type: 'object', properties: { fecha: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['fecha'] } } }]
-  const modelos = [...new Set([env('CHAT_MODELO'), env('CHAT_MODELO_ANALISIS')].filter(Boolean))]
-  for (const modelo of modelos) {
-    const uso = modelo === env('CHAT_MODELO') ? (modelo === env('CHAT_MODELO_ANALISIS') ? 'preguntas y análisis' : 'preguntas') : 'análisis'
-    const inicio = Date.now()
-    try {
-      const m = await llamarModelo(env, [{ role: 'user', content: '¿Cuántas alertas hubo ayer? Usá la herramienta.' }], herramienta, { modelo, temperatura: 0, espera: 40000 })
-      const s = ((Date.now() - inicio) / 1000).toFixed(1)
-      lineas.push(m.tool_calls?.length
-        ? `- ${modelo} (${uso}): OK, usa herramientas (${s} s)`
-        : `- ${modelo} (${uso}): responde, pero NO usó la herramienta (${s} s): no sirve para el chat`)
-    } catch (e) {
-      lineas.push(`- ${modelo} (${uso}): FALLA ${e.name === 'TimeoutError' ? 'por tiempo (más de 40 s)' : detalleDelProveedor(e)}`)
-    }
-  }
+  // Pruebas: sin modelos pedidos, los configurados (con su razonamiento); con "/diagnostico a b c",
+  // cada modelo pedido de dos formas: normal y con razonamiento bajo. Todas en paralelo.
+  const pruebas = pedidos.length
+    ? pedidos.slice(0, MAXIMO_MODELOS_DIAGNOSTICO).flatMap((modelo) => [{ modelo, uso: 'normal' }, { modelo, uso: 'razonamiento low', razonamiento: 'low' }])
+    : [...new Set([env('CHAT_MODELO'), env('CHAT_MODELO_ANALISIS')].filter(Boolean))].map((modelo) => {
+        const pregunta = modelo === env('CHAT_MODELO')
+        const uso = pregunta ? (modelo === env('CHAT_MODELO_ANALISIS') ? 'preguntas y análisis' : 'preguntas') : 'análisis'
+        return { modelo, uso, razonamiento: pregunta ? env('CHAT_RAZONAMIENTO') : env('CHAT_RAZONAMIENTO_ANALISIS') }
+      })
+  const resultados = await Promise.all(pruebas.map((p) => probarModelo(env, p)))
+  lineas.push(...resultados)
+  if (!pedidos.length) lineas.push('Para comparar otros modelos: /diagnostico modelo1 modelo2 … (hasta 6)')
   return lineas.join('\n')
+}
+
+const MAXIMO_MODELOS_DIAGNOSTICO = 6
+const HERRAMIENTA_DE_PRUEBA = [{ type: 'function', function: { name: 'contar_alertas', description: 'Cuenta las alertas de un día.', parameters: { type: 'object', properties: { fecha: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['fecha'] } } }]
+
+async function probarModelo(env, { modelo, uso, razonamiento }) {
+  const nombre = `- ${modelo} (${uso}${razonamiento && !uso.includes('razonamiento') ? `, razonamiento ${razonamiento}` : ''})`
+  const inicio = Date.now()
+  try {
+    const m = await llamarModelo(env, [{ role: 'user', content: '¿Cuántas alertas hubo ayer? Usá la herramienta.' }], HERRAMIENTA_DE_PRUEBA, { modelo, temperatura: 0, espera: 35000, razonamiento })
+    const s = ((Date.now() - inicio) / 1000).toFixed(1)
+    return m.tool_calls?.length ? `${nombre}: OK, usa herramientas (${s} s)` : `${nombre}: responde, pero NO usó la herramienta (${s} s): no sirve para el chat`
+  } catch (e) {
+    return `${nombre}: FALLA ${e.name === 'TimeoutError' ? 'por tiempo (más de 35 s)' : detalleDelProveedor(e)}`
+  }
 }
 
 // ── Atención del pedido ─────────────────────────────────────────────────────
@@ -445,8 +464,9 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
     .slice(-MAXIMO_MENSAJES)
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAXIMO_CARACTERES) }))
   if (!historial.length || historial[historial.length - 1].role !== 'user') return responder(400, { error: 'Falta la pregunta.' })
-  if (esAdmin && historial[historial.length - 1].content.trim().toLowerCase() === '/diagnostico') {
-    return responder(200, { respuesta: await diagnosticar(env), consultas: [], modo: 'diagnostico' })
+  const [comando, ...modelosPedidos] = historial[historial.length - 1].content.trim().split(/\s+/)
+  if (esAdmin && comando.toLowerCase() === '/diagnostico') {
+    return responder(200, { respuesta: await diagnosticar(env, modelosPedidos), consultas: [], modo: 'diagnostico' })
   }
 
   // Catálogos para que el modelo use los nombres exactos en los filtros.
@@ -462,8 +482,8 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
   const mensajes = [{ role: 'system', content: instrucciones(alcance, hoy, modulo, analisis) }, ...historial]
   const consultas = []
   const opciones = analisis
-    ? { modelo: env('CHAT_MODELO_ANALISIS') || env('CHAT_MODELO'), temperatura: 0.3, espera: 60000 }
-    : { modelo: env('CHAT_MODELO'), temperatura: 0.2, espera: 45000 }
+    ? { modelo: env('CHAT_MODELO_ANALISIS') || env('CHAT_MODELO'), temperatura: 0.3, espera: 60000, razonamiento: env('CHAT_RAZONAMIENTO_ANALISIS') }
+    : { modelo: env('CHAT_MODELO'), temperatura: 0.2, espera: 45000, razonamiento: env('CHAT_RAZONAMIENTO') }
   const rondas = analisis ? MAXIMO_RONDAS_ANALISIS : MAXIMO_RONDAS
   const inicio = Date.now()
 
