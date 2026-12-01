@@ -422,7 +422,7 @@ desde el panel del proyecto (*Restore*).
 - **Una migración aplicada nunca se edita**: cualquier ajuste va en un archivo nuevo con el número
   siguiente.
 - Antes de aplicarlas se prueban en una base local (`supabase/pruebas/`).
-- Aplicadas al 01/12/2026: de la 0001 a la 0016 (la 0017, del chat, pendiente).
+- Aplicadas al 01/12/2026: de la 0001 a la 0017.
 
 ## 12. Pendientes conocidos
 
@@ -541,7 +541,7 @@ Todas verifican el rol de quien consulta. Con el histórico completo responden e
 | 0014 | Reporte de vecinos con período |
 | 0015 | Reporte de Tarima |
 | 0016 | Chat: límite de uso |
-| 0017 | Chat: modo análisis con límite propio (pendiente de aplicar) |
+| 0017 | Chat: modo análisis con límite propio |
 
 ## 16. Seguridad y privacidad
 
