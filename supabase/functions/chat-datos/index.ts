@@ -341,24 +341,27 @@ ${analisis
 // ── Modelo ──────────────────────────────────────────────────────────────────
 // `razonamiento` (opcional): cuánto "piensa" el modelo antes de responder (none, minimal, low,
 // medium, high). Menos razonamiento = respuestas mucho más rápidas en los modelos de Gemini.
+// Si el proveedor responde "saturado" (500/502/503/504), se reintenta una vez: suelen ser picos cortos.
+export const ESPERA_REINTENTO = { ms: 1500 }
 async function llamarModelo(env, mensajes, herramientas, { modelo, temperatura, espera, razonamiento }) {
-  const res = await fetch(env('CHAT_URL') || URL_GEMINI, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('CHAT_CLAVE')}` },
-    body: JSON.stringify({
-      model: modelo, messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: temperatura,
-      reasoning_effort: razonamiento || undefined,
-    }),
-    signal: AbortSignal.timeout(espera),
-  })
-  const texto = await res.text()
-  if (!res.ok) {
+  for (let intento = 1; ; intento++) {
+    const res = await fetch(env('CHAT_URL') || URL_GEMINI, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('CHAT_CLAVE')}` },
+      body: JSON.stringify({
+        model: modelo, messages: mensajes, tools: herramientas.length ? herramientas : undefined, temperature: temperatura,
+        reasoning_effort: razonamiento || undefined,
+      }),
+      signal: AbortSignal.timeout(espera),
+    })
+    const texto = await res.text()
+    if (res.ok) return JSON.parse(texto).choices?.[0]?.message ?? {}
+    if (intento === 1 && res.status >= 500) { await new Promise((r) => setTimeout(r, ESPERA_REINTENTO.ms)); continue }
     const e = new Error(`El modelo respondió HTTP ${res.status}`)
     e.estado = res.status
-    e.detalle = texto.slice(0, 300)
+    e.detalle = texto.slice(0, 2000)
     throw e
   }
-  return JSON.parse(texto).choices?.[0]?.message ?? {}
 }
 
 function mensajeDeErrorDelModelo(e) {

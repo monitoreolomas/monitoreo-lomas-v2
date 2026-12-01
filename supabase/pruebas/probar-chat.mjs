@@ -60,6 +60,7 @@ function modeloSimulado(guion) {
 }
 const llamada = (nombre, args) => ({ content: null, tool_calls: [{ id: `c${Math.random()}`, type: 'function', function: { name: nombre, arguments: JSON.stringify(args) } }] })
 
+C.ESPERA_REINTENTO.ms = 0
 const ENV = { CHAT_CLAVE: 'clave', CHAT_MODELO: 'modelo-rapido', CHAT_MODELO_ANALISIS: 'modelo-potente', SUPABASE_URL: 'u', SUPABASE_ANON_KEY: 'k' }
 const pedir = (db, mensajes, token = 'jwt-de-prueba', extra = { modulo: 'alertas' }) =>
   C.atender(new Request('https://x/functions/v1/chat-datos', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ mensajes, ...extra }) }), {
@@ -200,8 +201,14 @@ await prueba('modelo inexistente (404): avisa que hay que revisar CHAT_MODELO', 
   modeloSimulado([{ estado: 404 }])
   assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /CHAT_MODELO/)
 })
+await prueba('si el modelo está saturado una vez, reintenta y responde', async () => {
+  modeloSimulado([{ estado: 503 }, { content: 'respuesta tras reintentar' }])
+  const r = await (await pedir(baseSimulada(), pregunta('hola'))).json()
+  assert.equal(r.respuesta, 'respuesta tras reintentar')
+  assert.equal(pedidosAlModelo.length, 2)
+})
 await prueba('modelo saturado (503) y errores raros: el mensaje dice el código', async () => {
-  modeloSimulado([{ estado: 503 }])
+  modeloSimulado([{ estado: 503 }, { estado: 503 }])
   assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /saturado.*HTTP 503/)
   globalThis.fetch = async () => { throw new TypeError('fallo de red') }
   assert.match((await (await pedir(baseSimulada(), pregunta('hola'))).json()).error, /TypeError: fallo de red/)
