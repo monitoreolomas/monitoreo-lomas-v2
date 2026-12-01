@@ -11,6 +11,8 @@ Hosting: Cloudflare Pages.
 
 Manuales: `docs/manual-administracion.md` (administrador: usuarios, correcciones, tareas y arquitectura)
 y `docs/manual-usuario.md` (quienes usan las apps: cómo cargar y cómo leer cada reporte).
+Versiones en PDF en `docs/pdf/`. Para regenerarlas después de editar un manual: en `scripts/manuales`,
+`npm install` (la primera vez) y `npm run generar`.
 
 ```
 apps/carga/               App de carga de alertas y novedades de Tarima (React + Vite)

@@ -5,7 +5,8 @@ El recorrido completo de cómo se llegó hasta acá (decisiones, motivos, hallaz
 `docs/historial.md`. Leerlo antes de tomar decisiones de diseño.
 
 Manuales: `docs/manual-administracion.md` (gestión y arquitectura) y `docs/manual-usuario.md`
-(uso de las apps). **Actualizarlos cuando cambie algo que describen.**
+(uso de las apps). **Actualizarlos cuando cambie algo que describen** y regenerar los PDF
+(`docs/pdf/`, con `npm run generar` en `scripts/manuales`).
 
 Idioma: todo en español rioplatense (código, comentarios, textos de las apps y respuestas).
 

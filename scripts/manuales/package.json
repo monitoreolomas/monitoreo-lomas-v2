@@ -1,0 +1,13 @@
+{
+  "name": "manuales-pdf",
+  "private": true,
+  "type": "module",
+  "description": "Genera los PDF de los manuales a partir de docs/*.md (usa el Edge instalado en la PC).",
+  "scripts": {
+    "generar": "node generar-pdf.mjs"
+  },
+  "dependencies": {
+    "marked": "^15.0.0",
+    "playwright-core": "^1.50.0"
+  }
+}
