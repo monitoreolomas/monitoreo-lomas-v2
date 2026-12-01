@@ -36,7 +36,8 @@ async function espera(desc, fn, debeFallar = false, patron) {
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   grant usage on schema public to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  -- Como en el proyecto real: las tablas nuevas no dan permisos automáticos a service_role.
+  alter default privileges in schema public grant all on tables to anon, authenticated;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid());
   grant usage on schema auth to anon, authenticated;
@@ -241,8 +242,14 @@ await espera("service_role (la función) escribe vecinos y sirenas", () => db.ex
     ('v5', null, 'Localidad nueva'), ('v6', null, null)
   on conflict (novit_id) do update set localidad_novit = excluded.localidad_novit;
   insert into sirenas (novit_id, online, localidad_novit, ultima_vez_online) values ('s2', true, 'Lomas', '2026-11-01 10:00+00');`));
+await espera("service_role registra la ejecución, lee sirenas y borra vecinos (como la función)", () => db.exec(`
+  insert into sync_ejecuciones (tarea) values ('vecinos');
+  update sync_ejecuciones set estado = 'ok', fin = now(), filas = 1, detalle = 'prueba' where tarea = 'vecinos';
+  select count(*) from sync_ejecuciones where tarea = 'sirenas' and estado = 'en_curso';
+  select novit_id, online from sirenas order by novit_id;
+  delete from vecinos where sincronizado_en < now() - interval '1 day';`));
 await db.exec("reset role");
-const zonas = Object.fromEntries((await db.query("select novit_id, cgm, localidad_novit from vecinos where novit_id in ('v2','v3','v4','v5','v6')")).rows.map((r) => [r.novit_id, r]));
+const zonas =Object.fromEntries((await db.query("select novit_id, cgm, localidad_novit from vecinos where novit_id in ('v2','v3','v4','v5','v6')")).rows.map((r) => [r.novit_id, r]));
 zonas.v2?.cgm === "Lomas de Zamora" && zonas.v3?.cgm === "Ingeniero Budge" && zonas.v3?.localidad_novit === "Ingeniero Budge"
   && zonas.v4?.cgm === "San José" && zonas.v5?.cgm === null && zonas.v6?.cgm === null
   ? ok("zona asignada: 'Lomas' por equivalencia; espacios, tildes y mayúsculas ignorados; desconocida queda sin zona")

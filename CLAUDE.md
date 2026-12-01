@@ -93,6 +93,8 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - Ningún archivo con datos (`salida/`, `*.csv`) se sube a git.
 - Todas las tablas con RLS; los permisos se resuelven en `privado.*` (migración 0001).
   Desde las apps solo se puede agregar (select + insert), nunca update/delete.
+- En este proyecto las tablas nuevas no dan permisos automáticos a `service_role`: si una
+  Edge Function escribe en una tabla, otorgarlos explícitamente en la migración (ver 0009).
 - Fechas siempre en hora Argentina (`America/Argentina/Buenos_Aires`); nada de fechas fijas en el código.
 - Los cálculos de los reportes se hacen en la base (vistas o funciones), no en el navegador.
 

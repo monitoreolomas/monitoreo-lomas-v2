@@ -149,3 +149,9 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Migración 0008: zona por localidad de Novit (`cgm_equivalencias`, editable), historial de
   sirenas con la hora de Novit, triggers `security definer` (la función escribe como service_role,
   que no tiene acceso a `privado`) y columna `detalle` en `sync_ejecuciones`.
+- Al aplicarlo: (1) en el editor del panel quedó pegada una línea de más al principio del código
+  (`ReferenceError: supabase is not defined` en la línea 1); se resolvió copiando el archivo al
+  portapapeles con PowerShell. (2) `permission denied for table sync_ejecuciones`: en este proyecto
+  Supabase **no da permisos automáticos a service_role sobre tablas nuevas**. Migración 0009 con
+  los grants; la simulación de `supabase/pruebas/` ya no los da por defecto, para detectarlo.
+  Diagnóstico útil: `net._http_response` muestra la respuesta de la función a cada pedido de pg_cron.
