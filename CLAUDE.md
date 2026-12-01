@@ -1,4 +1,4 @@
-﻿# Monitoreo Lomas v2 · contexto del proyecto
+# Monitoreo Lomas v2 · contexto del proyecto
 
 Reemplazo desde cero del sistema anterior de alertas y Tarima del municipio de Lomas de Zamora.
 El recorrido completo de cómo se llegó hasta acá (decisiones, motivos, hallazgos) está en

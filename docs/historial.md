@@ -230,5 +230,8 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 
 ## 15. Vecinos con período (01/12/2026)
 
-- Pedido del usuario: filtro de fechas en Vecinos como en Alertas. Migración 0014 reemplaza`n  `reporte_vecinos`: registrados al final del período (activos hoy, dados de alta hasta esa fecha:`n  Novit no informa el estado pasado), altas del período con comparación, evolución por día o mes,`n  y el perfil (zona, edad, sexo, plataforma, DNI) de todos los registrados o solo de las altas.
+- Pedido del usuario: filtro de fechas en Vecinos como en Alertas. Migración 0014 reemplaza
+  `reporte_vecinos`: registrados al final del período (activos hoy, dados de alta hasta esa fecha:
+  Novit no informa el estado pasado), altas del período con comparación, evolución por día o mes,
+  y el perfil (zona, edad, sexo, plataforma, DNI) de todos los registrados o solo de las altas.
 
