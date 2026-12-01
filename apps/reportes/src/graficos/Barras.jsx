@@ -4,12 +4,21 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { numero, porcentaje, variacion } from '@monitoreo/compartido/formatos.js'
 
-export function Variacion({ actual, anterior, compacta = false }) {
+/**
+ * Variación contra el período anterior, con color de semáforo (además de la flecha y el texto).
+ * subirEsBueno = false (alertas): subir es rojo y bajar, verde. true (por ejemplo, vecinos): al revés.
+ */
+export function Variacion({ actual, anterior, compacta = false, subirEsBueno = false }) {
   const v = variacion(actual, anterior)
   if (!v) return null
   const Icono = v.signo > 0 ? ArrowUpRight : v.signo < 0 ? ArrowDownRight : Minus
+  const estado = v.signo === 0 ? 'igual' : (v.signo > 0) === subirEsBueno ? 'bien' : 'mal'
+  const sentido = v.signo > 0 ? 'subió' : v.signo < 0 ? 'bajó' : 'sin cambios'
   return (
-    <span className={`variacion ${compacta ? 'variacion-compacta' : ''}`} title={`Período anterior: ${numero(anterior)}`}>
+    <span
+      className={`variacion variacion-${estado} ${compacta ? 'variacion-compacta' : ''}`}
+      title={`${sentido[0].toUpperCase() + sentido.slice(1)} · período anterior: ${numero(anterior)}`}
+    >
       <Icono size={13} /> {v.texto}
     </span>
   )

@@ -113,6 +113,9 @@
   font-variant-numeric: tabular-nums;
 }
 .variacion-compacta { padding: 0 6px 0 4px; font-size: 0.74rem; }
+/* Semáforo: verde = mejoró, rojo = empeoró (siempre con flecha y texto, no solo color) */
+.variacion-bien { background: var(--ok-suave); color: var(--ok); }
+.variacion-mal { background: var(--error-suave); color: var(--error); }
 
 .par-indicadores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mini-indicador { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--borde); }
@@ -237,6 +240,7 @@
     --fondo: #ffffff; --superficie: #ffffff; --superficie-2: #f7f9fc; --superficie-3: #edf1f7;
     --borde: #dfe4ec; --borde-fuerte: #cbd3df; --texto: #0f172a; --texto-2: #475569; --texto-3: #64748b;
     --acento: #2563eb; --acento-suave: #eaf1ff;
+    --ok: #15803d; --ok-suave: #e7f6ec; --error: #dc2626; --error-suave: #fdecec;
     --serie-sistema: #257de0; --serie-whatsapp: #00b894; --serie-botmarket: #f47230; --serie-sirena: #f2a600;
     --serie-policia: #257de0; --serie-ambulancia: #00b894; --serie-bomberos: #ec4647; --serie-vg: #6a4ce2;
     --serie-secuencial: #257de0; --grilla: #e7eaf0; --eje: #c2c8d2; --mezcla: 12%;
