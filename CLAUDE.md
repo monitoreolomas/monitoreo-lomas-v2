@@ -104,8 +104,11 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0007, históricos de alertas y Tarima,
-  usuarios del director y del admin.
+- Aplicado en el proyecto real: migraciones 0001–0009, históricos de alertas y Tarima,
+  usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
+  panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
+  Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
+  Diagnóstico: `sync_ejecuciones` y, si está vacía, `net._http_response`.
 - Verificado desde afuera (01/12/2026): sin sesión, todas las tablas devuelven permission denied.
 
 ## Estado y próximos pasos (01/12/2026)
@@ -118,9 +121,6 @@ Pendiente del usuario:
   "Allow new users to sign up"). Al 01/12/2026 seguía activo; verificar con
   `GET /auth/v1/settings` (header `apikey`) → `disable_signup` tiene que ser `true`.
 - Crear cuenta de Cloudflare.
-- Aplicar las tareas automáticas: migración 0008, función `sincronizar-novit` desde el panel
-  (Edge Functions → editor, sin CLI, con "Verify JWT" apagado), secretos `NOVIT_TOKEN` y
-  `CLAVE_TAREAS`, y `supabase/tareas/1-preparar.sql` y `2-programar.sql`.
 - (Hecho 01/12/2026: export crudo de Novit borrado; repo en GitHub
   `https://github.com/monitoreolomas/monitoreo-lomas-v2`, privado, push funcionando.)
 - Token de Novit: el usuario no tiene contacto con Novit. Decidió (01/12/2026) usar el token
@@ -136,15 +136,14 @@ Compila y pasan las pruebas de `npm run probar`; **falta probarla con un usuario
 
 Hecho (01/12/2026): **tareas automáticas** (`supabase/functions/sincronizar-novit`, migración
 0008, `supabase/tareas/`). Probadas con `supabase/pruebas/probar-sincronizacion.mjs`
-(`--novit` lee la API real sin escribir) y la prueba de migraciones. Falta aplicarlas en Supabase.
+(`--novit` lee la API real sin escribir) y la prueba de migraciones. Aplicadas y funcionando.
 
 Próximos pasos de desarrollo:
 1. Probar la app de carga con el usuario del admin (alerta, Tarima con "Otros", cámara,
    fecha de ayer, duplicado, CSV) y ajustar.
-2. Verificar las tareas en Supabase (`sync_ejecuciones`).
-3. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
-4. Chat.
-5. Publicación en Cloudflare Pages.
+2. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
+3. Chat.
+4. Publicación en Cloudflare Pages.
 
 ## Entorno
 
