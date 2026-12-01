@@ -466,6 +466,28 @@ console.log("\nReporte de Tarima (0015):");
   }
 }
 
+console.log("\nChat: límite de uso (0016):");
+await como(U.direccion, async () => {
+  const r = (await db.query("select public.chat_registrar_consulta() r")).rows[0].r;
+  r.alertas === true && r.tarima === true && r.usadas_ultima_hora === 1
+    ? ok("dirección puede usar el chat (ve alertas y Tarima)") : mal(`chat dirección: ${JSON.stringify(r)}`);
+  await espera("no puede leer el registro de uso", async () => { const c = await n("select count(*) n from chat_uso"); if (c) throw new Error(`ve ${c}`); });
+});
+await como(U.encAlertas, async () => {
+  const r = (await db.query("select public.chat_registrar_consulta() r")).rows[0].r;
+  r.alertas === true && r.tarima === false ? ok("encargado de alertas: chat solo con alertas") : mal(`chat encargado: ${JSON.stringify(r)}`);
+});
+await como(U.opAlertas, async () => {
+  await espera("un operador (no ve reportes) no puede usar el chat", () => db.query("select public.chat_registrar_consulta()"), true, /quienes ven reportes/);
+});
+await db.exec(`insert into chat_uso (perfil_id) select '${U.admin}' from generate_series(1, 40)`);
+await como(U.admin, async () => {
+  await espera("al llegar a 40 en una hora se corta", () => db.query("select public.chat_registrar_consulta()"), true, /límite de preguntas/);
+  (await n("select count(*) n from chat_uso")) >= 42 ? ok("el admin ve el registro de uso") : mal("admin no ve el uso");
+});
+const textoGuardado = (await db.query("select column_name from information_schema.columns where table_name = 'chat_uso'")).rows.map((x) => x.column_name);
+!textoGuardado.some((c) => /texto|pregunta|contenido|mensaje/.test(c)) ? ok("no se guarda el texto de las preguntas") : mal(`columnas: ${textoGuardado}`);
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));
