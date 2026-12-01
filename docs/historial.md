@@ -126,3 +126,26 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   - CSV separado por punto y coma, para que Excel en español lo abra bien con doble clic.
 - La carga no pide la fila guardada de vuelta: quien carga solo lee el mes en curso y un
   insert con fecha del mes anterior fallaría al devolverla (RLS de select).
+
+## 9. Tareas automáticas de vecinos y sirenas (01/12/2026)
+
+- Token de Novit: el usuario no tiene contacto con Novit. Aclaró que el token actual no está
+  expuesto (solo lo vio él), así que se usa ese. Se copió del código viejo directo a un `.env`
+  local sin mostrarlo, y en Supabase va como secreto.
+- Sondeo de la API (`scripts/sondeo-novit/`, muestra solo totales y nombres de campos):
+  - **La paginación empieza en `page=0`.** Con `page=1` se pierde siempre la primera página: ese
+    era el supuesto bug por el que el sistema viejo pedía por `appType` (y por el que le "faltaban"
+    sirenas). Desde la página 0 llegan los 41.798 vecinos sin filtro.
+  - Acepta `limit=2000` (~0,5 s por página) y `select` con los campos separados por espacios:
+    nombre, DNI, email, teléfono y dirección **no viajan**. Hay que incluir `direccion.idLocalidad`
+    para que el `populate` de la localidad funcione. Barrio siempre viene vacío.
+  - Sirenas: 1.040 en un solo pedido. Entre dos lecturas a 90 s solo cambiaron 2 (online/offline):
+    se escriben solo las que cambian, para no gastar el cupo de Realtime.
+  - Sexo viene como booleano: 68% `false`. Se mantuvo la interpretación del sistema viejo
+    (`true` = Masculino); conviene confirmarlo con una cuenta conocida.
+- Una sola Edge Function `sincronizar-novit` (`{"tarea": "vecinos" | "sirenas"}`), protegida con la
+  clave `x-clave-tareas` (generada en Vault, nunca pasa por el chat). Se publica desde el editor del
+  panel porque no hay CLI. pg_cron + pg_net la llaman: sirenas cada 2 min, vecinos 06:10.
+- Migración 0008: zona por localidad de Novit (`cgm_equivalencias`, editable), historial de
+  sirenas con la hora de Novit, triggers `security definer` (la función escribe como service_role,
+  que no tiene acceso a `privado`) y columna `detalle` en `sync_ejecuciones`.

@@ -93,6 +93,11 @@ for (const imp of IMPORTACIONES) {
   ok("tabla temporal borrada");
 }
 const historicoTarima = await n("select count(*) n from tarima_novedades");
+// Alertas de meses anteriores, por si no está el CSV del histórico (como en la importación: sin usuario).
+await db.exec(`insert into alertas (fecha, horario, tipo, categoria, cgm, origen) values
+  ('2025-01-10', '10:00', 'Sistema', 'Sirena', 'Banfield', 'historico'),
+  ('2025-02-11', '11:00', 'Sistema', 'Policía', null, 'historico');`);
+const totalAlertasPrevias = await n("select count(*) n from alertas");
 
 // ── Usuarios de prueba ──────────────────────────────────────────────────────
 const crear = async (nombre, rol) => {
@@ -161,11 +166,11 @@ fila.origen === "manual" && fila.cargado_por === U.opAlertas && fila.huella === 
 console.log("\nEncargado de alertas / Dirección / Admin:");
 await como(U.encAlertas, async () => {
   const c = await n("select count(*) n from alertas");
-  c > 44000 ? ok(`encargado de alertas ve todo el histórico (${c})`) : mal(`encargado ve solo ${c}`);
+  c === totalAlertasPrevias + 2 ? ok(`encargado de alertas ve todo el histórico (${c})`) : mal(`encargado ve ${c} de ${totalAlertasPrevias + 2}`);
   (await n("select count(*) n from vecinos")) === 1 ? ok("encargado de alertas ve vecinos") : mal("encargado no ve vecinos");
 });
 await como(U.direccion, async () => {
-  (await n("select count(*) n from alertas")) > 44000 ? ok("dirección ve alertas") : mal("dirección no ve alertas");
+  (await n("select count(*) n from alertas")) === totalAlertasPrevias + 2 ? ok("dirección ve todas las alertas") : mal("dirección no ve alertas");
   await espera("dirección no puede cargar", () => insAlerta(), true, /row-level security/);
 });
 await como(U.admin, async () => {
@@ -227,6 +232,43 @@ const h = (await db.query("select online, hasta is null abierto from sirenas_his
 h.length === 3 && h[2].abierto && !h[0].abierto && !h[1].abierto
   ? ok("3 tramos (online, offline, online), solo el último abierto; cambiar rssi no genera tramo")
   : mal(`historial inesperado: ${JSON.stringify(h)}`);
+
+console.log("\nZonas de Novit y sincronización (0008):");
+await db.exec("set role service_role");
+await espera("service_role (la función) escribe vecinos y sirenas", () => db.exec(`
+  insert into vecinos (novit_id, sexo, localidad_novit) values
+    ('v2', 'Masculino', 'Lomas'), ('v3', 'Femenino', 'Ingeniero Budge '), ('v4', null, 'SAN JOSE'),
+    ('v5', null, 'Localidad nueva'), ('v6', null, null)
+  on conflict (novit_id) do update set localidad_novit = excluded.localidad_novit;
+  insert into sirenas (novit_id, online, localidad_novit, ultima_vez_online) values ('s2', true, 'Lomas', '2026-11-01 10:00+00');`));
+await db.exec("reset role");
+const zonas = Object.fromEntries((await db.query("select novit_id, cgm, localidad_novit from vecinos where novit_id in ('v2','v3','v4','v5','v6')")).rows.map((r) => [r.novit_id, r]));
+zonas.v2?.cgm === "Lomas de Zamora" && zonas.v3?.cgm === "Ingeniero Budge" && zonas.v3?.localidad_novit === "Ingeniero Budge"
+  && zonas.v4?.cgm === "San José" && zonas.v5?.cgm === null && zonas.v6?.cgm === null
+  ? ok("zona asignada: 'Lomas' por equivalencia; espacios, tildes y mayúsculas ignorados; desconocida queda sin zona")
+  : mal(`zonas inesperadas: ${JSON.stringify(zonas)}`);
+await db.exec("insert into cgm_equivalencias (texto_novit, cgm) values ('localidad nueva', 'Turdera')");
+await db.exec("update vecinos set localidad_novit = localidad_novit where novit_id = 'v5'");
+(await db.query("select cgm from vecinos where novit_id='v5'")).rows[0].cgm === "Turdera"
+  ? ok("una equivalencia nueva se aplica en la próxima sincronización") : mal("la equivalencia nueva no se aplicó");
+await espera("equivalencia con mayúsculas se rechaza (tiene que ir normalizada)", () => db.exec("insert into cgm_equivalencias values ('Otra', 'Turdera')"), true, /check/);
+await db.exec("set role service_role");
+await espera("service_role actualiza sirenas (historial con la hora de Novit)", () => db.exec(`
+  update sirenas set online=false, ultima_vez_offline='2026-11-20 08:30+00' where novit_id='s2';
+  update sirenas set online=true, ultima_vez_online='2099-01-01 00:00+00' where novit_id='s2';`));
+await db.exec("reset role");
+const h2 = (await db.query("select online, desde, hasta from sirenas_historial where sirena_id='s2' order by id")).rows;
+h2.length === 3 && h2[0].desde.toISOString() === "2026-11-01T10:00:00.000Z" && h2[0].hasta.toISOString() === "2026-11-20T08:30:00.000Z"
+  && h2[1].desde.toISOString() === "2026-11-20T08:30:00.000Z" && h2[2].desde < new Date("2099-01-01") && h2[2].hasta === null
+  ? ok("historial con la hora de Novit; una fecha futura se reemplaza por la actual")
+  : mal(`historial s2: ${JSON.stringify(h2)}`);
+await como(U.encAlertas, async () => {
+  (await n("select count(*) n from cgm_equivalencias")) >= 9 ? ok("encargado puede leer las equivalencias") : mal("no lee equivalencias");
+  await espera("pero no modificarlas", () => db.query("insert into cgm_equivalencias values ('x', 'Turdera')"), true, /permission denied/);
+});
+await como(U.encAlertas, async () => {
+  await espera("las funciones privadas nuevas no se pueden llamar desde las apps", () => db.query("select privado.cgm_de_localidad('Lomas')"), true, /permission denied/);
+});
 
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);

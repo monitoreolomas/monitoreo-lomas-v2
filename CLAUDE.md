@@ -73,11 +73,15 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - **Tarima**: histórico del Google Sheet, convertido con `scripts/importar-tarima/convertir-sheet.mjs`
   (13.489 novedades, 10/03/2025 a 30/11/2026). Desde ahora, solo el formulario nuevo.
   Reglas de la carga manual: `privado.validar_tarima()` (migración 0007).
-- **Vecinos**: tarea diaria desde la API de Novit (`configvecinos`), pidiendo por `appType`
-  (android, ios, web, null) porque sin filtro la API no devuelve todos. Se guardan solo año de
-  nacimiento, sexo, zona, barrio, DNI escaneado, plataforma, activo y alta.
-- **Sirenas**: tarea cada 2 a 5 minutos desde `sirenas` (páginas de 15). La base registra sola
-  el historial de cambios online/offline (`sirenas_historial`).
+- **Vecinos** (~41.800): tarea diaria, Edge Function `sincronizar-novit` (`configvecinos`).
+  **La paginación de Novit empieza en `page=0`** (el sistema viejo arrancaba en 1 y perdía la
+  primera página: ese era el "bug" que obligaba a pedir por `appType`). Páginas de 2000 y
+  parámetro `select` para que **solo viajen** año de nacimiento, sexo, localidad, DNI escaneado,
+  plataforma, activo y alta; si la API manda datos personales, la función cancela.
+  Sexo: `true` = Masculino (como el sistema viejo; sin verificar).
+- **Sirenas** (1.040): cada 2 minutos, un solo pedido. Se escriben solo las que cambiaron
+  (Realtime). La base registra sola el historial online/offline con la hora de Novit (0008).
+- La zona de vecinos y sirenas la asigna la base desde `localidad_novit` (+ `cgm_equivalencias`).
 - Detalles de la API de Novit (endpoints, filtros, zonas horarias): ver `docs/historial.md`.
 
 ## Reglas que no se negocian
@@ -111,11 +115,15 @@ Pendiente del usuario:
 - Desactivar el registro abierto en Supabase (Authentication → Sign In / Providers →
   "Allow new users to sign up"). Al 01/12/2026 seguía activo; verificar con
   `GET /auth/v1/settings` (header `apikey`) → `disable_signup` tiene que ser `true`.
-- Borrar el export crudo de Novit (`scripts/bajada-alertas/salida/alertas historico.csv`, tiene
-  nombres y direcciones de vecinos) y también de la papelera de OneDrive.
-- Pedir a Novit un token nuevo de solo lectura (el viejo quedó expuesto en el código anterior).
-- Crear el repositorio privado vacío `monitoreo-lomas-v2` en GitHub y conectarlo
-  (`git remote add origin ...` + `git push -u origin main`). Crear cuenta de Cloudflare.
+- Crear cuenta de Cloudflare.
+- Aplicar las tareas automáticas: migración 0008, función `sincronizar-novit` desde el panel
+  (Edge Functions → editor, sin CLI, con "Verify JWT" apagado), secretos `NOVIT_TOKEN` y
+  `CLAVE_TAREAS`, y `supabase/tareas/1-preparar.sql` y `2-programar.sql`.
+- (Hecho 01/12/2026: export crudo de Novit borrado; repo en GitHub
+  `https://github.com/monitoreolomas/monitoreo-lomas-v2`, privado, push funcionando.)
+- Token de Novit: el usuario no tiene contacto con Novit. Decidió (01/12/2026) usar el token
+  actual: según él, solo lo vio él (corrige lo dicho en el historial). Va únicamente en los
+  secretos de Supabase (`NOVIT_TOKEN`) y en `.env` locales ignorados.
 - Re-exportar el 30/11/2026 completo de Novit y reimportarlo (la huella evita duplicados).
 
 Hecho (01/12/2026): **app de carga** (`apps/carga` + `packages/compartido`, npm workspaces,
@@ -124,10 +132,14 @@ formularios con confirmación y aviso de posibles duplicados, listado hoy/mes co
 Compila y pasan las pruebas de `npm run probar`; **falta probarla con un usuario real**
 (el usuario tiene que crear `apps/carga/.env` con la clave publishable).
 
+Hecho (01/12/2026): **tareas automáticas** (`supabase/functions/sincronizar-novit`, migración
+0008, `supabase/tareas/`). Probadas con `supabase/pruebas/probar-sincronizacion.mjs`
+(`--novit` lee la API real sin escribir) y la prueba de migraciones. Falta aplicarlas en Supabase.
+
 Próximos pasos de desarrollo:
 1. Probar la app de carga con el usuario del admin (alerta, Tarima con "Otros", cámara,
    fecha de ayer, duplicado, CSV) y ajustar.
-2. Tareas automáticas de vecinos y sirenas (Edge Functions + pg_cron), con `sync_ejecuciones`.
+2. Verificar las tareas en Supabase (`sync_ejecuciones`).
 3. App de reportes (cálculos en vistas/funciones; incluye tiempos de respuesta y resolución).
 4. Chat.
 5. Publicación en Cloudflare Pages.
