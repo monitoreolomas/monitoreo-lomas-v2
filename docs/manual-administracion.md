@@ -375,7 +375,10 @@ Las funciones se publican desde el panel (no hay CLI instalada):
   `CHAT_CLAVE`, sin tocar código.
 - **Límites por persona**: 40 preguntas por hora y 200 por día; 10 análisis por hora y 30 por día
   (migraciones 0016 y 0017). Solo se guarda cuándo preguntó cada uno, nunca el texto.
-- **Diagnóstico**: Edge Functions → chat-datos → **Logs** → líneas que empiezan con `chat-datos:`.
+- **Diagnóstico**: con el usuario admin, escribir `/diagnostico` en el chat: lista los modelos que
+  habilita la clave y prueba si cada modelo configurado responde y sabe consultar datos. Además, al
+  admin los errores del chat le muestran el detalle que devolvió el proveedor. También: Edge
+  Functions → chat-datos → **Logs** → líneas que empiezan con `chat-datos:`.
 
 ## 9. Consumo del plan gratuito
 

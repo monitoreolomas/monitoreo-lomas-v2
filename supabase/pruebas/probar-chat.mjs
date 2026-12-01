@@ -211,5 +211,33 @@ await prueba('sin configurar: responde 500 sin llamar al modelo', async () => {
   assert.equal(r.status, 500)
 })
 
+console.log('\nDiagnóstico (admin):')
+const ADMIN = { rol: 'admin', alertas: true, tarima: true }
+await prueba('/diagnostico lista modelos y prueba si cada modelo usa herramientas', async () => {
+  globalThis.fetch = async (url, op) => {
+    if (String(url).endsWith('/models')) return Response.json({ data: [{ id: 'models/modelo-rapido' }, { id: 'models/gemini-x-pro' }, { id: 'models/text-embedding-4' }] })
+    const cuerpo = JSON.parse(op.body)
+    if (cuerpo.model === 'modelo-potente') return new Response(JSON.stringify({ error: { message: 'models/modelo-potente is not found' } }), { status: 404 })
+    return Response.json({ choices: [{ message: llamada('contar_alertas', { fecha: '2026-11-30' }) }] })
+  }
+  const r = await (await pedir(baseSimulada(ADMIN), pregunta('/diagnostico'))).json()
+  assert.match(r.respuesta, /modelo-rapido \(preguntas\): OK, usa herramientas/)
+  assert.match(r.respuesta, /modelo-potente \(análisis\): FALLA HTTP 404: models\/modelo-potente is not found/)
+  assert.match(r.respuesta, /gemini-x-pro/)
+  assert.ok(!/embedding/.test(r.respuesta))
+})
+await prueba('/diagnostico no hace nada especial para quien no es admin', async () => {
+  modeloSimulado([{ content: 'respuesta normal' }])
+  const r = await (await pedir(baseSimulada(), pregunta('/diagnostico'))).json()
+  assert.equal(r.respuesta, 'respuesta normal')
+})
+await prueba('al admin el error le muestra lo que dijo el proveedor; a los demás, no', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify([{ error: { message: 'API key expired' } }]), { status: 400 })
+  const admin = (await (await pedir(baseSimulada(ADMIN), pregunta('hola'))).json()).error
+  assert.match(admin, /Detalle para el administrador: HTTP 400: API key expired/)
+  const otro = (await (await pedir(baseSimulada(), pregunta('hola'))).json()).error
+  assert.ok(!/Detalle/.test(otro), otro)
+})
+
 console.log(fallas ? `\n${fallas} PRUEBA(S) FALLARON` : '\nTodas las pruebas pasaron')
 process.exit(fallas ? 1 : 0)

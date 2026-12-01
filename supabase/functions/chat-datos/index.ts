@@ -367,6 +367,53 @@ function mensajeDeErrorDelModelo(e) {
   return `El chat no pudo responder (${codigo}). Si se repite, pasale este mensaje al administrador.`
 }
 
+
+/** Texto del error que manda el proveedor (sin claves: los proveedores no las repiten). */
+function detalleDelProveedor(e) {
+  if (!e?.detalle) return e?.estado ? `HTTP ${e.estado}` : String(e?.message ?? e)
+  try {
+    const j = JSON.parse(e.detalle)
+    const m = (Array.isArray(j) ? j[0] : j)?.error?.message
+    if (m) return `HTTP ${e.estado}: ${m.slice(0, 250)}`
+  } catch { /* no es JSON */ }
+  return `HTTP ${e.estado}: ${e.detalle.slice(0, 250)}`
+}
+
+// ── Diagnóstico (solo admin: escribir /diagnostico en el chat) ──────────────
+// Lista los modelos que habilita la clave y prueba si cada modelo configurado
+// sabe usar herramientas (lo que necesita el chat para consultar los reportes).
+export async function diagnosticar(env) {
+  const url = env('CHAT_URL') || URL_GEMINI
+  const lineas = [`**Diagnóstico del chat**`, `Proveedor: ${new URL(url).host}`]
+  try {
+    const res = await fetch(url.replace(/chat\/completions$/, 'models'), { headers: { Authorization: `Bearer ${env('CHAT_CLAVE')}` }, signal: AbortSignal.timeout(20000) })
+    const texto = await res.text()
+    if (!res.ok) lineas.push(`- Lista de modelos: error ${detalleDelProveedor({ estado: res.status, detalle: texto })}`)
+    else {
+      const ids = (JSON.parse(texto).data ?? []).map((m) => String(m.id).replace(/^models\//, ''))
+        .filter((id) => /flash|pro|llama|gpt|qwen|grok/i.test(id) && !/embed|image|tts|audio|live|vision/i.test(id)).sort()
+      lineas.push(`- Modelos de texto que habilita la clave (${ids.length}): ${ids.slice(0, 40).join(', ') || 'ninguno'}`)
+    }
+  } catch (e) { lineas.push(`- Lista de modelos: ${e.name}: ${e.message}`) }
+
+  const herramienta = [{ type: 'function', function: { name: 'contar_alertas', description: 'Cuenta las alertas de un día.', parameters: { type: 'object', properties: { fecha: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['fecha'] } } }]
+  const modelos = [...new Set([env('CHAT_MODELO'), env('CHAT_MODELO_ANALISIS')].filter(Boolean))]
+  for (const modelo of modelos) {
+    const uso = modelo === env('CHAT_MODELO') ? (modelo === env('CHAT_MODELO_ANALISIS') ? 'preguntas y análisis' : 'preguntas') : 'análisis'
+    const inicio = Date.now()
+    try {
+      const m = await llamarModelo(env, [{ role: 'user', content: '¿Cuántas alertas hubo ayer? Usá la herramienta.' }], herramienta, { modelo, temperatura: 0, espera: 40000 })
+      const s = ((Date.now() - inicio) / 1000).toFixed(1)
+      lineas.push(m.tool_calls?.length
+        ? `- ${modelo} (${uso}): OK, usa herramientas (${s} s)`
+        : `- ${modelo} (${uso}): responde, pero NO usó la herramienta (${s} s): no sirve para el chat`)
+    } catch (e) {
+      lineas.push(`- ${modelo} (${uso}): FALLA ${e.name === 'TimeoutError' ? 'por tiempo (más de 40 s)' : detalleDelProveedor(e)}`)
+    }
+  }
+  return lineas.join('\n')
+}
+
 // ── Atención del pedido ─────────────────────────────────────────────────────
 export async function atender(req, { env, crearCliente, ahora = () => new Date() }) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -391,12 +438,16 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
   // El chat solo ve el módulo abierto (y solo si el usuario tiene ese reporte).
   const alcance = { alertas: modulo === 'alertas' && permisos.alertas, tarima: modulo === 'tarima' && permisos.tarima }
   if (!alcance.alertas && !alcance.tarima) return responder(403, { error: 'Tu usuario no tiene habilitado este reporte.' })
+  const esAdmin = permisos.rol === 'admin'
 
   const historial = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : [])
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-MAXIMO_MENSAJES)
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAXIMO_CARACTERES) }))
   if (!historial.length || historial[historial.length - 1].role !== 'user') return responder(400, { error: 'Falta la pregunta.' })
+  if (esAdmin && historial[historial.length - 1].content.trim().toLowerCase() === '/diagnostico') {
+    return responder(200, { respuesta: await diagnosticar(env), consultas: [], modo: 'diagnostico' })
+  }
 
   // Catálogos para que el modelo use los nombres exactos en los filtros.
   const leer = (tabla) => db.from(tabla).select('nombre').eq('activo', true).order('orden')
@@ -442,7 +493,9 @@ export async function atender(req, { env, crearCliente, ahora = () => new Date()
     return responder(200, { respuesta: 'La pregunta necesitó demasiadas consultas. Probá hacerla más concreta.', consultas })
   } catch (e) {
     console.error('chat-datos:', e.message, e.detalle ?? '')
-    return responder(502, { error: mensajeDeErrorDelModelo(e), consultas })
+    // Al admin se le agrega lo que dijo el proveedor, para poder diagnosticarlo.
+    const error = mensajeDeErrorDelModelo(e) + (esAdmin ? ` · Detalle para el administrador: ${detalleDelProveedor(e)}` : '')
+    return responder(502, { error, consultas })
   }
 }
 
