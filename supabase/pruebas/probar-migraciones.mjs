@@ -390,21 +390,31 @@ const esperado = (await db.query(`select count(*) filter (where activo) as activ
   count(*) filter (where activo and dni_escaneado) as dni from vecinos`)).rows[0];
 const sirenasActivas = await n("select count(*) n from sirenas where activa");
 await como(U.encAlertas, async () => {
-  const v = (await db.query("select public.reporte_vecinos() r")).rows[0].r;
+  // 0014: con período. v2 se dio de alta hoy; v3 en junio de 2025; el resto sin fecha de alta.
+  const hoyAr = (await db.query("select privado.hoy_ar()::text d")).rows[0].d;
+  const inicioMes = hoyAr.slice(0, 8) + "01";
+  const v = (await db.query(`select public.reporte_vecinos('${inicioMes}', '${hoyAr}', null, '2025-06-01', '2025-06-30') r`)).rows[0].r;
+  const reg = v.registrados;
   const suma = (lista) => lista.reduce((a, x) => a + x.n, 0);
-  const rango = Object.fromEntries(v.por_edad.map((e) => [e.rango, e.n]));
+  const rango = Object.fromEntries(reg.por_edad.map((e) => [e.rango, e.n]));
   const chequeos = {
-    "activos e inactivos": v.activos === Number(esperado.activos) && v.inactivos === Number(esperado.inactivos),
-    "DNI escaneado": v.dni_escaneado === Number(esperado.dni),
-    "zonas, plataformas, sexo y edad suman el total": [v.por_zona, v.por_plataforma, v.por_sexo, v.por_edad].every((l) => suma(l) === v.activos),
+    "registrados al final del período e inactivos": reg.total === Number(esperado.activos) && v.inactivos === Number(esperado.inactivos),
+    "DNI escaneado": reg.dni_escaneado === Number(esperado.dni),
+    "zonas, plataformas, sexo y edad suman el total": [reg.por_zona, reg.por_plataforma, reg.por_sexo, reg.por_edad].every((l) => suma(l) === reg.total),
     "edad por franjas (1985 → 30 a 44, 1950 → 75 o más)": rango["30 a 44"] === 1 && rango["75 o más"] === 1,
-    "24 meses de altas, con el mes actual": v.altas_por_mes.length === 24 && v.altas_mes_actual >= 1,
-    "plataformas en orden fijo": v.por_plataforma.map((p) => p.plataforma).join(",") === "Android,iPhone,Web,Sin dato",
+    "altas en el período (1) y en la comparación (1)": v.altas.total === 1 && v.altas_anterior === 1,
+    "registrados al inicio = total menos el alta de hoy": v.registrados_al_inicio === reg.total - 1,
+    "evolución por día, un punto por día": v.evolucion.agrupado === "dia" && v.evolucion.puntos.length === v.periodo.dias,
+    "plataformas en orden fijo": reg.por_plataforma.map((p) => p.plataforma).join(",") === "Android,iPhone,Web,Sin dato",
   };
   const fallidos = Object.entries(chequeos).filter(([, x]) => !x).map(([k]) => k);
-  fallidos.length ? mal(`reporte de vecinos: ${fallidos.join("; ")} → ${JSON.stringify(v).slice(0, 400)}`) : ok(`reporte de vecinos: ${Object.keys(chequeos).length} chequeos`);
-  const lomas = (await db.query("select public.reporte_vecinos(array['Lomas de Zamora']) r")).rows[0].r;
-  lomas.activos === 1 && lomas.por_zona.length === 1 ? ok("vecinos filtrados por zona") : mal(`filtro de vecinos: ${lomas.activos}`);
+  fallidos.length ? mal(`reporte de vecinos: ${fallidos.join("; ")} → ${JSON.stringify(v).slice(0, 400)}`) : ok(`reporte de vecinos con período: ${Object.keys(chequeos).length} chequeos`);
+  const anual = (await db.query("select public.reporte_vecinos('2025-01-01', '2025-12-31') r")).rows[0].r;
+  anual.evolucion.agrupado === "mes" && anual.evolucion.puntos.length === 12 && anual.altas.total === 1 && anual.altas_anterior === null
+    ? ok("período largo: altas por mes y sin comparación") : mal(`período anual: ${JSON.stringify(anual.evolucion).slice(0, 200)}`);
+  const lomas = (await db.query(`select public.reporte_vecinos('${inicioMes}', '${hoyAr}', array['Lomas de Zamora']) r`)).rows[0].r;
+  lomas.registrados.total === 1 && lomas.registrados.por_zona.length === 1 ? ok("vecinos filtrados por zona") : mal(`filtro de vecinos: ${lomas.registrados.total}`);
+  await espera("período invertido se rechaza", () => db.query("select public.reporte_vecinos('2025-12-31', '2025-01-01')"), true, /Período inválido/);
   const s = (await db.query("select public.reporte_sirenas() r")).rows[0].r;
   const disp = s.disponibilidad.general;
   s.sirenas.length === sirenasActivas && s.sirenas.every((x) => "online" in x && "desde" in x) && (disp === null || (disp >= 0 && disp <= 100))
@@ -413,7 +423,7 @@ await como(U.encAlertas, async () => {
 });
 for (const [quien, uid] of [["operador de alertas", U.opAlertas], ["encargado de Tarima", U.encTarima]]) {
   await como(uid, async () => {
-    await espera(`${quien} no ve el reporte de vecinos`, () => db.query("select public.reporte_vecinos()"), true, /no puede ver/);
+    await espera(`${quien} no ve el reporte de vecinos`, () => db.query("select public.reporte_vecinos('2025-01-01', '2025-01-31')"), true, /no puede ver/);
     await espera(`${quien} no ve el reporte de sirenas`, () => db.query("select public.reporte_sirenas()"), true, /no puede ver/);
   });
 }

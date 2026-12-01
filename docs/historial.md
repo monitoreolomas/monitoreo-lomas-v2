@@ -227,3 +227,8 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
   porque las políticas llamaban a `privado.puede_*()` en cada fila. La 0013 las envuelve en
   `(select ...)` (se evalúan una vez por consulta): 0,7 s. No cambia quién ve qué (96 pruebas OK).
   Regla: toda política nueva usa `(select privado.funcion())`.
+
+## 15. Vecinos con período (01/12/2026)
+
+- Pedido del usuario: filtro de fechas en Vecinos como en Alertas. Migración 0014 reemplaza`n  `reporte_vecinos`: registrados al final del período (activos hoy, dados de alta hasta esa fecha:`n  Novit no informa el estado pasado), altas del período con comparación, evolución por día o mes,`n  y el perfil (zona, edad, sexo, plataforma, DNI) de todos los registrados o solo de las altas.
+

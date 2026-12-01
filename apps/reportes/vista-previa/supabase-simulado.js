@@ -147,28 +147,47 @@ function consulta(tabla) {
 }
 
 // ── Vecinos y sirenas inventados (etapa 2) ──────────────────────────────────
-function reporteVecinos({ p_zonas }) {
+// Imita reporte_vecinos(desde, hasta, zonas, comp_desde, comp_hasta) de la 0014.
+function reporteVecinos({ p_desde, p_hasta, p_zonas, p_comp_desde }) {
   const zonas = [...ZONAS, 'Sin zona'].filter((z) => !p_zonas || p_zonas.includes(z))
-  const porZona = zonas.map((z) => {
-    const n = z === 'Sin zona' ? 1800 : VECINOS[z]
-    return { zona: z, n, dni_escaneado: Math.round(n * 0.62), altas_mes_actual: Math.round(n / 900) }
-  }).sort((a, b) => b.n - a.n)
-  const activos = porZona.reduce((a, z) => a + z.n, 0)
-  const parte = (f) => Math.round(activos * f)
-  const meses = []
-  const [a, m] = hoy.split('-').map(Number)
-  for (let i = 23; i >= 0; i--) {
-    const d = new Date(Date.UTC(a, m - 1 - i, 1))
-    meses.push({ mes: d.toISOString().slice(0, 7), n: i === 0 ? 3 : Math.round(900 + azar() * 900 - i * 15) })
+  const dias = Math.round((aFecha(p_hasta) - aFecha(p_desde)) / 864e5) + 1
+  const altasPorDia = 34
+  const perfil = (escala, tono) => {
+    const porZona = zonas.map((z) => {
+      const n = Math.round((z === 'Sin zona' ? 1800 : VECINOS[z]) * escala * (0.8 + azar() * 0.4))
+      return { zona: z, n, dni_escaneado: Math.round(n * tono) }
+    }).sort((a, b) => b.n - a.n)
+    const total = porZona.reduce((a, z) => a + z.n, 0)
+    const parte = (f) => Math.round(total * f)
+    const edades = escala < 1
+      ? [['Menos de 18', 0.03], ['18 a 29', 0.24], ['30 a 44', 0.34], ['45 a 59', 0.22], ['60 a 74', 0.12], ['75 o más', 0.04], ['Sin dato', 0.01]]
+      : [['Menos de 18', 0.01], ['18 a 29', 0.12], ['30 a 44', 0.3], ['45 a 59', 0.29], ['60 a 74', 0.19], ['75 o más', 0.08], ['Sin dato', 0.01]]
+    return {
+      total, dni_escaneado: parte(tono), por_zona: porZona,
+      por_plataforma: [['Android', 0.83], ['iPhone', 0.12], ['Web', 0.001], ['Sin dato', 0.049]].map(([plataforma, f]) => ({ plataforma, n: parte(f) })),
+      por_sexo: [['Femenino', 0.66], ['Masculino', 0.33], ['Sin dato', 0.01]].map(([sexo, f]) => ({ sexo, n: parte(f) })),
+      por_edad: edades.map(([rango, f]) => ({ rango, n: parte(f), femenino: parte(f * 0.66), masculino: parte(f * 0.33) })),
+    }
   }
-  const edades = [['Menos de 18', 0.01], ['18 a 29', 0.12], ['30 a 44', 0.3], ['45 a 59', 0.29], ['60 a 74', 0.19], ['75 o más', 0.08], ['Sin dato', 0.01]]
+  const altas = perfil(Math.min(1, (dias * altasPorDia) / 44000), 0.48)
+  const registrados = perfil(1, 0.62)
+  const porDia = dias <= 92
+  const puntos = []
+  for (let d = p_desde; d <= p_hasta; d = sumar(d, 1)) {
+    const clave = porDia ? d : d.slice(0, 7)
+    const n = Math.round(altasPorDia * (0.6 + azar() * 0.8))
+    const ultimo = puntos[puntos.length - 1]
+    if (ultimo && ultimo.clave === clave) ultimo.n += n
+    else puntos.push({ clave, n })
+  }
   return {
-    activos, inactivos: parte(0.03), dni_escaneado: parte(0.62), altas_mes_actual: 3, altas_mismo_tramo_anterior: 41,
-    por_plataforma: [['Android', 0.83], ['iPhone', 0.12], ['Web', 0.001], ['Sin dato', 0.049]].map(([plataforma, f]) => ({ plataforma, n: parte(f) })),
-    por_sexo: [['Femenino', 0.68], ['Masculino', 0.31], ['Sin dato', 0.01]].map(([sexo, f]) => ({ sexo, n: parte(f) })),
-    por_edad: edades.map(([rango, f]) => ({ rango, n: parte(f), femenino: parte(f * 0.68), masculino: parte(f * 0.31) })),
-    por_zona: porZona,
-    altas_por_mes: meses,
+    periodo: { desde: p_desde, hasta: p_hasta, dias },
+    comparacion: p_comp_desde ? { desde: p_comp_desde, hasta: p_hasta } : null,
+    registrados, altas,
+    altas_anterior: p_comp_desde ? Math.round(altas.total * 1.12) : null,
+    registrados_al_inicio: registrados.total - altas.total,
+    evolucion: { agrupado: porDia ? 'dia' : 'mes', puntos },
+    inactivos: 1333,
     sincronizado: new Date(Date.now() - 5 * 3600e3).toISOString(),
     generado: new Date().toISOString(),
   }

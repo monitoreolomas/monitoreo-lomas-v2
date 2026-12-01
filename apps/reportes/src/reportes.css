@@ -305,6 +305,9 @@
   .barra-variacion { display: flex; }
 }
 
+.selector-perfil { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 2px 0; }
+@media print { .selector-perfil .segmento button[aria-selected='false'] { display: none; } }
+
 /* Pestañas del módulo de alertas */
 .modulo-pestanias { margin-bottom: 18px; overflow-x: auto; }
 .modulo-pestanias .segmento button { height: 36px; padding: 0 14px; }
