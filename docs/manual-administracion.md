@@ -43,7 +43,7 @@ y cómo está armado todo por dentro.
 | Código en la PC | `C:\Users\AD857964\proyectos\Monitoreo Lomas v2` (acceso directo en el Escritorio) |
 | Clave del chat (Gemini) | Google AI Studio (aistudio.google.com) |
 | Token de la API de Novit | Secreto `NOVIT_TOKEN` en Supabase |
-| Publicación de las apps en internet | Cloudflare Pages (pendiente; hoy se usan desde la PC con `npm run carga` y `npm run reportes`) |
+| Publicación de las apps en internet | Cloudflare (Workers & Pages): app de carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev · app de reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev |
 | Historial de decisiones del proyecto | `docs/historial.md` |
 
 Pantallas de Supabase que se usan seguido:
@@ -111,7 +111,7 @@ Resultado esperado: *Success. 1 row affected*. Si dice *0 rows*, el email no coi
 
 - Decile el **usuario** y la **contraseña inicial** en persona o por un canal privado (nunca en un
   grupo). En el primer ingreso la app le pide elegir una contraseña propia (no puede seguir sin hacerlo).
-- Si va a usar la app desde su PC, pasale la dirección de la app (cuando esté publicada en Cloudflare).
+- Pasale la dirección de su app: carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev · reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev.
 
 > Sin el paso 2, la persona puede iniciar sesión pero ve "Usuario sin acceso": la cuenta existe
 > pero no tiene rol.
@@ -426,10 +426,9 @@ desde el panel del proyecto (*Restore*).
 
 ## 12. Pendientes conocidos
 
-- Verificar que esté apagado **Allow new users to sign up** (Authentication → Sign In / Providers).
 - Re-exportar desde Novit el día 30/11/2026 completo y reimportarlo (el histórico se exportó durante ese día).
-- Crear la cuenta de **Cloudflare** y publicar las dos apps.
-- Chat: definir el modelo (o pasar a Groq) y publicar la última versión de `chat-datos` (con la 0017).
+- Chat (en pausa): el plan gratuito de Gemini hoy no responde (saturado o sin cupo). Opciones: probar
+  los modelos Flash Lite con `/diagnostico`, activar la facturación de Gemini o pasar a Groq.
 - Cargar los feriados de 2028 a fines de 2027.
 
 ---
@@ -461,8 +460,8 @@ desde el panel del proyecto (*Restore*).
                   sirenas; solo lectura)        (Gemini; solo recibe totales)
 ```
 
-- **Dos apps web** (carga y reportes) que corren en el navegador. Hoy se abren desde la PC del
-  administrador; el plan es publicarlas en **Cloudflare Pages**.
+- **Dos apps web** (carga y reportes) que corren en el navegador. Están publicadas en **Cloudflare**
+  (direcciones `*.workers.dev`).
 - **Supabase** es todo el "servidor": base de datos, inicio de sesión, funciones y tareas programadas.
 - Las apps solo usan la **clave publishable** (pública por diseño): lo que cada usuario puede ver o
   hacer lo decide la base con **RLS** (permisos por fila).
@@ -483,7 +482,7 @@ desde el panel del proyecto (*Restore*).
 | En vivo | **Supabase Realtime** | Cambios de estado de sirenas al instante | Plan gratuito |
 | Fuente externa | **API de Novit** | Vecinos y sirenas (solo lectura) | — |
 | Chat | **Google Gemini** (formato OpenAI) | Modelo de lenguaje del chat (en pausa) | Plan gratuito |
-| Hosting (pendiente) | **Cloudflare Pages** | Publicar las apps en internet | Gratis (Vercel no: su plan gratuito no admite uso no comercial) |
+| Hosting | **Cloudflare Workers** (archivos estáticos) | Publicar las apps en internet | Gratis (Vercel no: su plan gratuito no admite uso no comercial) |
 | Código | **GitHub** (repositorio privado) | Versionado y respaldo | Gratis |
 | Pruebas de la base | **PGlite** | Postgres en memoria para probar migraciones y permisos antes de aplicarlas | Gratis |
 | Pruebas de funciones | Node 26 + **Deno** | Probar las Edge Functions con datos simulados | Gratis |

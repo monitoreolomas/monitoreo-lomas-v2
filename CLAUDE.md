@@ -37,7 +37,7 @@ Idioma: todo en español rioplatense (código, comentarios, textos de las apps y
   sirenas en vivo, y tiempos de respuesta/resolución) o el de Tarima. Incluye un chat de datos.
   WhatsApp y Botmarket se muestran siempre (en 0 mientras no haya cargas).
 - **Stack (todo gratuito)**: Supabase (base, Auth, Edge Functions, pg_cron, Realtime) y
-  Cloudflare Pages para el hosting (no Vercel: su plan gratuito es solo para uso no comercial).
+  Cloudflare (Workers con archivos estáticos) para el hosting (no Vercel: su plan gratuito es solo para uso no comercial).
   Frontend previsto: React + Vite (como el sistema viejo), un repo con las dos apps y código compartido.
 - **Chat**: hoy Google Gemini (elegido por el usuario) detrás de la función `chat-datos`;
   más adelante Claude, cuando el dueño del proyecto lo apruebe (cambiar secretos `CHAT_*`). El chat solo consulta totales
@@ -127,10 +127,7 @@ Hecho (commit `3732d44`): base de datos (0001–0007), importaciones, scripts de
 prueba de migraciones y permisos (`supabase/pruebas/`, todas OK).
 
 Pendiente del usuario:
-- Desactivar el registro abierto en Supabase (Authentication → Sign In / Providers →
-  "Allow new users to sign up"). Al 01/12/2026 seguía activo; verificar con
-  `GET /auth/v1/settings` (header `apikey`) → `disable_signup` tiene que ser `true`.
-- Crear cuenta de Cloudflare.
+- (Hecho 01/12/2026: registro abierto apagado, verificado `disable_signup: true`.)
 - (Hecho 01/12/2026: export crudo de Novit borrado; repo en GitHub
   `https://github.com/monitoreolomas/monitoreo-lomas-v2`, privado, push funcionando.)
 - Token de Novit: el usuario no tiene contacto con Novit. Decidió (01/12/2026) usar el token
@@ -160,7 +157,8 @@ publicada. El plan gratuito de Gemini no sirve hoy: Flash 503 (saturado), Pro 42
 los Flash Lite con `/diagnostico`; B) Gemini con facturación (recomendada para el análisis);
 C) Groq gratis. La red de la PC del usuario bloquea las APIs de IA: probar siempre desde Supabase.
 
-En curso: **publicación en Cloudflare** (el panel creó Workers, no Pages: se publica con
+Hecho (01/12/2026): **publicadas en Cloudflare**: carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev y reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev
+(subdominio de cuenta `monitoreolomasapp`). El panel creó Workers, no Pages: se publica con
 `apps/*/wrangler.jsonc` y deploy command `npx wrangler deploy --config apps/<app>/wrangler.jsonc`; `_headers` con
 CSP en `apps/*/public`; si se agrega un servicio externo, sumarlo a `connect-src`).
 

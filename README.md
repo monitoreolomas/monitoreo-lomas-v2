@@ -5,7 +5,7 @@ Dos aplicaciones web sobre una única base de datos en Supabase:
 - **Carga**: alertas (WhatsApp, Botmarket, Sistema) y novedades de Tarima.
 - **Reportes**: Alertas (con vecinos y sirenas) y Tarima, con chat de datos.
 
-Hosting: Cloudflare Pages.
+Hosting: Cloudflare (Workers con archivos estáticos): carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev · reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev.
 
 ## Estructura
 

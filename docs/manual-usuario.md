@@ -41,6 +41,9 @@ Cada persona ve solo lo que corresponde a su función:
 
 ## 2. Ingresar y la contraseña
 
+- Direcciones de las apps (guardalas en favoritos):
+  - **App de carga**: https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev
+  - **App de reportes**: https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev
 - Se ingresa con **usuario y contraseña** (no con correo). El administrador te da tu usuario y una
   contraseña provisoria.
 - **En el primer ingreso** la app te pide elegir una contraseña propia de **al menos 12 caracteres**.
