@@ -382,6 +382,42 @@ await como(null, async () => {
   await espera("sin sesión no puede llamar al reporte", () => rep(), true, /permission denied/);
 });
 
+console.log("\nReportes de vecinos y sirenas (0013):");
+await db.exec(`update vecinos set anio_nacimiento = 1985, dni_escaneado = true, plataforma = 'android', fecha_alta = now() where novit_id = 'v2';
+  update vecinos set anio_nacimiento = 1950, plataforma = 'ios', fecha_alta = '2025-06-10 12:00+00' where novit_id = 'v3';
+  update vecinos set activo = false where novit_id = 'v6';`);
+const esperado = (await db.query(`select count(*) filter (where activo) as activos, count(*) filter (where not activo) as inactivos,
+  count(*) filter (where activo and dni_escaneado) as dni from vecinos`)).rows[0];
+const sirenasActivas = await n("select count(*) n from sirenas where activa");
+await como(U.encAlertas, async () => {
+  const v = (await db.query("select public.reporte_vecinos() r")).rows[0].r;
+  const suma = (lista) => lista.reduce((a, x) => a + x.n, 0);
+  const rango = Object.fromEntries(v.por_edad.map((e) => [e.rango, e.n]));
+  const chequeos = {
+    "activos e inactivos": v.activos === Number(esperado.activos) && v.inactivos === Number(esperado.inactivos),
+    "DNI escaneado": v.dni_escaneado === Number(esperado.dni),
+    "zonas, plataformas, sexo y edad suman el total": [v.por_zona, v.por_plataforma, v.por_sexo, v.por_edad].every((l) => suma(l) === v.activos),
+    "edad por franjas (1985 → 30 a 44, 1950 → 75 o más)": rango["30 a 44"] === 1 && rango["75 o más"] === 1,
+    "24 meses de altas, con el mes actual": v.altas_por_mes.length === 24 && v.altas_mes_actual >= 1,
+    "plataformas en orden fijo": v.por_plataforma.map((p) => p.plataforma).join(",") === "Android,iPhone,Web,Sin dato",
+  };
+  const fallidos = Object.entries(chequeos).filter(([, x]) => !x).map(([k]) => k);
+  fallidos.length ? mal(`reporte de vecinos: ${fallidos.join("; ")} → ${JSON.stringify(v).slice(0, 400)}`) : ok(`reporte de vecinos: ${Object.keys(chequeos).length} chequeos`);
+  const lomas = (await db.query("select public.reporte_vecinos(array['Lomas de Zamora']) r")).rows[0].r;
+  lomas.activos === 1 && lomas.por_zona.length === 1 ? ok("vecinos filtrados por zona") : mal(`filtro de vecinos: ${lomas.activos}`);
+  const s = (await db.query("select public.reporte_sirenas() r")).rows[0].r;
+  const disp = s.disponibilidad.general;
+  s.sirenas.length === sirenasActivas && s.sirenas.every((x) => "online" in x && "desde" in x) && (disp === null || (disp >= 0 && disp <= 100))
+    ? ok(`reporte de sirenas: ${s.sirenas.length} activas con estado y desde cuándo; disponibilidad ${disp} %`)
+    : mal(`reporte de sirenas: ${JSON.stringify({ n: s.sirenas.length, esperado: sirenasActivas, disp })}`);
+});
+for (const [quien, uid] of [["operador de alertas", U.opAlertas], ["encargado de Tarima", U.encTarima]]) {
+  await como(uid, async () => {
+    await espera(`${quien} no ve el reporte de vecinos`, () => db.query("select public.reporte_vecinos()"), true, /no puede ver/);
+    await espera(`${quien} no ve el reporte de sirenas`, () => db.query("select public.reporte_sirenas()"), true, /no puede ver/);
+  });
+}
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));
