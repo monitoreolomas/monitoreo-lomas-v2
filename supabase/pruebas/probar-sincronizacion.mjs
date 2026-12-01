@@ -26,10 +26,29 @@ async function prueba(nombre, fn) {
 // ── Base simulada: imita lo que usa la función del cliente de Supabase ──────
 function baseSimulada(tablas = {}) {
   const escrituras = []
+  const lecturas = []
   let siguienteId = 1
   const db = {
     escrituras,
+    lecturas,
     tablas,
+    // Imita public.sincronizar_sirenas (migración 0011): escribe solo las que cambiaron
+    // y da de baja las que ya no vienen. La versión real se prueba en probar-migraciones.mjs.
+    async rpc(nombre, { p_sirenas }) {
+      if (nombre !== 'sincronizar_sirenas') throw new Error(`rpc no simulada: ${nombre}`)
+      const filas = tablas.sirenas ?? (tablas.sirenas = [])
+      let cambiadas = 0
+      for (const s of p_sirenas) {
+        const i = filas.findIndex((x) => x.novit_id === s.novit_id)
+        if (i < 0) { filas.push({ ...s }); cambiadas++ }
+        else if (Object.keys(s).some((k) => filas[i][k] !== s[k])) { filas[i] = { ...filas[i], ...s }; cambiadas++ }
+      }
+      const ids = new Set(p_sirenas.map((s) => s.novit_id))
+      const bajas = filas.filter((f) => f.activa && !ids.has(f.novit_id))
+      bajas.forEach((f) => { f.activa = false })
+      escrituras.push({ op: 'rpc', tabla: 'sirenas', filas: p_sirenas })
+      return { data: { cambiadas, bajas: bajas.length }, error: null }
+    },
     from(tabla) {
       const q = { tabla, ops: [] }
       const resolver = () => {
@@ -38,6 +57,7 @@ function baseSimulada(tablas = {}) {
           o === 'eq' ? fila[c] === v : o === 'gt' ? fila[c] > v : o === 'lt' ? fila[c] < v : o === 'in' ? v.includes(fila[c]) : true)
         const filas = tablas[tabla] ?? (tablas[tabla] = [])
         if (op === 'select') {
+          lecturas.push(tabla)
           const rango = q.ops.find(([o]) => o === 'range')
           const lim = q.ops.find(([o]) => o === 'limit')
           let r = filas.filter(filtro)
@@ -132,12 +152,11 @@ await prueba('detecta datos personales si la API ignora el select', () => {
   assert.equal(F.tieneDatosPersonales(vecino('a', { datosPersonales: { nombre: 'X' } })), true)
   assert.equal(F.tieneDatosPersonales(vecino('a', { direccion: { direccion: 'X' } })), true)
 })
-await prueba('sirena: compara sin falsos cambios (fechas en otro formato, números)', () => {
+await prueba('sirena: solo los campos de la tabla, con fechas ISO', () => {
   const n = F.normalizarSirena(sirena('s1', true))
-  const guardada = { ...n, ultima_vez_online: '2026-11-30 16:48:51.327+00', lat: -34.7000000000001 }
-  assert.equal(F.sirenaCambio(guardada, n), false)
-  assert.equal(F.sirenaCambio({ ...guardada, online: false }, n), true)
-  assert.equal(F.sirenaCambio(undefined, n), true)
+  assert.deepEqual(Object.keys(n).sort(), ['activa', 'chip_id', 'direccion', 'error_actualizacion', 'error_sd', 'lat', 'lng',
+    'localidad_novit', 'modelo', 'novit_id', 'online', 'rssi', 'ultima_vez_offline', 'ultima_vez_online'])
+  assert.equal(n.ultima_vez_online, '2026-11-30T16:48:51.327Z')
 })
 
 console.log('\nVecinos:')
@@ -179,6 +198,13 @@ await prueba('primera vez: guarda todas; después solo las que cambiaron; baja l
   assert.equal(db.tablas.sirenas.find((s) => s.novit_id === 's3').activa, false)
   assert.equal(db.tablas.sirenas.find((s) => s.novit_id === 's2').online, false)
 })
+await prueba('nunca lee tablas de la base (cuida el tráfico de salida)', async () => {
+  const db = baseSimulada()
+  novitSimulado({ sirenas: [sirena('s1', true)] })
+  await F.atender(pedido({ tarea: 'sirenas' }), entorno(db))
+  const lecturas = db.lecturas.filter((t) => t !== 'sync_ejecuciones')
+  assert.deepEqual(lecturas, [], `leyó: ${lecturas.join(', ')}`)
+})
 
 console.log('\nSeguridad y errores:')
 await prueba('sin la clave correcta responde 401 y no toca nada', async () => {
@@ -212,7 +238,7 @@ if (process.argv.includes('--novit')) {
       const db = baseSimulada()
       const t0 = Date.now()
       const r = await F[tarea === 'vecinos' ? 'sincronizarVecinos' : 'sincronizarSirenas'](db, token)
-      const escritas = db.escrituras.filter((e) => e.op === 'upsert').flatMap((e) => e.filas)
+      const escritas = db.escrituras.filter((e) => e.op === 'upsert' || e.op === 'rpc').flatMap((e) => e.filas)
       const campos = new Set(escritas.flatMap(Object.keys))
       console.log(`      ${r.detalle} · ${((Date.now() - t0) / 1000).toFixed(1)} s · campos: ${[...campos].join(', ')}`)
       if (tarea === 'vecinos') {

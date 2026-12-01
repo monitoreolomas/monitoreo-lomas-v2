@@ -93,6 +93,9 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - Ningún archivo con datos (`salida/`, `*.csv`) se sube a git.
 - Todas las tablas con RLS; los permisos se resuelven en `privado.*` (migración 0001).
   Desde las apps solo se puede agregar (select + insert), nunca update/delete.
+- Cupo de tráfico de salida (egress) del plan gratuito: 5 GB/mes. Las tareas automáticas no
+  leen tablas de la base: mandan los datos a una función de la base que compara y responde
+  poco (ver 0011; leer las sirenas cada 2 min gastaba ~4 GB/mes).
 - En este proyecto las tablas nuevas no dan permisos automáticos a `service_role`: si una
   Edge Function escribe en una tabla, otorgarlos explícitamente en la migración (ver 0009).
 - Fechas siempre en hora Argentina (`America/Argentina/Buenos_Aires`); nada de fechas fijas en el código.

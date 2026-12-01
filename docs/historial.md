@@ -188,3 +188,13 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Gráficos en SVG propio (sin librerías): columnas, barras, segmentado, mapa de calor y mapa
   de zonas dibujado con los polígonos de `cgm` (sin mapas de terceros). Todos con "ver tabla".
 - Vista previa con datos inventados: `npm run vista-previa -w apps/reportes` (puerto 5198).
+
+## 12. Cupo de tráfico de salida (01/12/2026)
+
+- El usuario preguntó si la sincronización de sirenas cada 2 minutos afectaba los límites.
+  Espacio en disco: no (las tablas de registro se limpian solas). **Tráfico de salida sí**: la
+  función leía las 1.040 sirenas guardadas en cada corrida para comparar (~190 KB × 720/día
+  ≈ 4 GB/mes, casi todo el cupo gratuito de 5 GB).
+- Migración 0011: `public.sincronizar_sirenas(jsonb)` (solo service_role). La función manda las
+  sirenas (tráfico de entrada, gratis) y la base escribe solo las que cambiaron y da de baja las
+  que ya no vienen; responde `{cambiadas, bajas}`. Prueba nueva: la función no lee ninguna tabla.

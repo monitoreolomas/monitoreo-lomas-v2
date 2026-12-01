@@ -16,7 +16,9 @@
 //   · Acepta limit=2000 y el parámetro select: de los vecinos se piden SOLO los campos
 //     que se guardan; nombre, DNI, email, teléfono y dirección no viajan.
 //   · Entre dos lecturas de sirenas solo cambian las que pasan de online a offline o al
-//     revés: se escriben solo las que cambiaron (Realtime avisa al reporte de cada cambio).
+//     revés: la base escribe solo las que cambiaron (Realtime avisa al reporte de cada cambio).
+//   · La función no lee tablas de la base (cuidar el tráfico de salida): manda las sirenas a
+//     public.sincronizar_sirenas (migración 0011), que compara y responde dos números.
 //
 // Está escrito en JavaScript simple (sin tipos) para poder probarlo también con Node.
 
@@ -127,39 +129,13 @@ export function normalizarSirena(s) {
   }
 }
 
-const CAMPOS_SIRENA = [
-  'chip_id', 'modelo', 'localidad_novit', 'direccion', 'lat', 'lng', 'online', 'activa',
-  'rssi', 'error_sd', 'error_actualizacion', 'ultima_vez_online', 'ultima_vez_offline',
-]
-
-/** true si la sirena de Novit tiene algún dato distinto del guardado. */
-export function sirenaCambio(guardada, nueva) {
-  if (!guardada) return true
-  return CAMPOS_SIRENA.some((c) => {
-    const a = guardada[c]
-    const b = nueva[c]
-    if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) !== (b ?? null)
-    if (c.startsWith('ultima_vez')) return Date.parse(a) !== Date.parse(b)
-    if (c === 'lat' || c === 'lng') return Math.abs(Number(a) - Number(b)) > 1e-9
-    return a !== b
-  })
-}
-
 // ── Escritura en la base ────────────────────────────────────────────────────
+// Para cuidar el cupo de tráfico de salida (5 GB/mes en el plan gratuito), la función
+// nunca lee tablas grandes: solo manda datos y recibe respuestas cortas.
 async function verificar(promesa, accion) {
   const { error, count } = await promesa
   if (error) throw new Error(`${accion}: ${error.message}`)
   return count ?? 0
-}
-
-async function leerTodo(db, tabla, columnas) {
-  const filas = []
-  for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await db.from(tabla).select(columnas).order('novit_id').range(desde, desde + 999)
-    if (error) throw new Error(`Lectura de ${tabla}: ${error.message}`)
-    filas.push(...data)
-    if (data.length < 1000) return filas
-  }
 }
 
 async function escribirEnLotes(db, tabla, filas) {
@@ -189,27 +165,15 @@ export async function sincronizarSirenas(db, token) {
   const { datos, total, completo } = await traerTodo('sirenas', { populate: POPULATE_SIRENAS }, token)
   if (!completo) throw new Error(`Novit informó ${total} sirenas pero llegaron ${datos.length}. No se guardó nada.`)
 
-  const guardadas = new Map(
-    (await leerTodo(db, 'sirenas', ['novit_id', ...CAMPOS_SIRENA].join(', '))).map((s) => [s.novit_id, s]),
-  )
-  const ahora = new Date().toISOString()
+  // La base compara y escribe solo las que cambiaron; las que ya no vienen de Novit
+  // quedan inactivas (migración 0011). Responde solo { cambiadas, bajas }.
   const nuevas = datos.map(normalizarSirena)
-  const cambiadas = nuevas.filter((s) => sirenaCambio(guardadas.get(s.novit_id), s)).map((s) => ({ ...s, sincronizado_en: ahora }))
-  await escribirEnLotes(db, 'sirenas', cambiadas)
-
-  // Las que ya no aparecen en Novit quedan como inactivas (se conserva su historial).
-  const enNovit = new Set(nuevas.map((s) => s.novit_id))
-  const desaparecidas = [...guardadas.values()].filter((s) => s.activa && !enNovit.has(s.novit_id)).map((s) => s.novit_id)
-  for (let i = 0; i < desaparecidas.length; i += 200) {
-    await verificar(
-      db.from('sirenas').update({ activa: false, sincronizado_en: ahora }).in('novit_id', desaparecidas.slice(i, i + 200)),
-      'Baja de sirenas que ya no están en Novit',
-    )
-  }
+  const { data, error } = await db.rpc('sincronizar_sirenas', { p_sirenas: nuevas })
+  if (error) throw new Error(`Escritura de sirenas: ${error.message}`)
   const online = nuevas.filter((s) => s.online).length
   return {
-    filas: cambiadas.length,
-    detalle: `${nuevas.length} sirenas (${online} online); ${cambiadas.length} con cambios; ${desaparecidas.length} dadas de baja`,
+    filas: data.cambiadas,
+    detalle: `${nuevas.length} sirenas (${online} online); ${data.cambiadas} con cambios; ${data.bajas} dadas de baja`,
   }
 }
 

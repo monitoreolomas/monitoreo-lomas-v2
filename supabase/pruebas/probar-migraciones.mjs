@@ -277,6 +277,34 @@ await como(U.encAlertas, async () => {
   await espera("las funciones privadas nuevas no se pueden llamar desde las apps", () => db.query("select privado.cgm_de_localidad('Lomas')"), true, /permission denied/);
 });
 
+console.log("\nSincronización de sirenas en la base (0011):");
+{
+  const sirena = (id, online, extra = {}) => ({ novit_id: id, chip_id: `c-${id}`, modelo: "Avatis", localidad_novit: "Lomas ", direccion: "Calle 1",
+    lat: -34.7, lng: -58.4, online, activa: true, rssi: null, error_sd: false, error_actualizacion: false,
+    ultima_vez_online: "2026-11-30T10:00:00.000Z", ultima_vez_offline: "2026-11-29T08:00:00.000Z", ...extra });
+  const activasAntes = await n("select count(*) n from sirenas where activa");
+  const llamar = async (lista) => {
+    await db.exec("set role service_role");
+    try { return (await db.query("select public.sincronizar_sirenas($1::jsonb) r", [JSON.stringify(lista)])).rows[0].r; }
+    finally { await db.exec("reset role"); }
+  };
+  const r1 = await llamar([sirena("n1", true), sirena("n2", false)]);
+  r1.cambiadas === 2 && r1.bajas === activasAntes
+    ? ok(`primera vez: 2 nuevas; ${activasAntes} que ya no vienen quedan inactivas`) : mal(`primera llamada: ${JSON.stringify(r1)}`);
+  const r2 = await llamar([sirena("n1", true), sirena("n2", false)]);
+  r2.cambiadas === 0 && r2.bajas === 0 ? ok("mismos datos: no escribe nada (Realtime no avisa nada)") : mal(`segunda llamada: ${JSON.stringify(r2)}`);
+  const r3 = await llamar([sirena("n1", true), sirena("n2", true, { ultima_vez_online: "2026-11-30T20:00:00.000Z" })]);
+  const h = (await db.query("select online, desde from sirenas_historial where sirena_id='n2' order by id")).rows;
+  r3.cambiadas === 1 && h.length === 2 && h[1].online && h[1].desde.toISOString() === "2026-11-30T20:00:00.000Z"
+    ? ok("una sirena que pasa a online: 1 cambio y su tramo con la hora de Novit") : mal(`tercera llamada: ${JSON.stringify(r3)} ${JSON.stringify(h)}`);
+  (await db.query("select cgm from sirenas where novit_id='n1'")).rows[0].cgm === "Lomas de Zamora"
+    ? ok("la zona se asigna también por este camino") : mal("sin zona en n1");
+  await como(U.admin, async () => {
+    await espera("ni el admin puede llamarla desde la app", () => db.query("select public.sincronizar_sirenas('[]')"), true, /permission denied/);
+  });
+  await espera("lista vacía se rechaza", () => llamar([]), true, /lista de sirenas/);
+}
+
 console.log("\nReporte de alertas y turnos (0010):");
 await db.exec(`insert into alertas (fecha, horario, tipo, categoria, cgm, origen, tiempo_respuesta_seg, tiempo_resolucion_seg, anulada, motivo_anulacion) values
   ('2024-12-25', '15:00', 'Sistema',   'Sirena',   'Banfield',  'historico', 100, 1000, false, null),
