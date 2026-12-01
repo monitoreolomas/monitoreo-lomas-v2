@@ -44,6 +44,9 @@
   --serie-secuencial: #257de0;
   --grilla: #e7eaf0;
   --eje: #c2c8d2;
+  /* Estados (pauta dataviz: fijos, siempre con ícono y texto, nunca solo color) */
+  --estado-bien: #0aac23;
+  --estado-mal: #dc3c3d;
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
   font-size: 15px;
   line-height: 1.45;

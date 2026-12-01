@@ -62,3 +62,24 @@ export function marcasEje(max) {
   if (marcas[marcas.length - 1] < max) marcas.push(marcas[marcas.length - 1] + paso)
   return marcas
 }
+
+/** Hace cuánto pasó algo: "hace 5 min", "hace 3 h", "hace 2 días". */
+export function haceCuanto(iso, ahora = new Date()) {
+  if (!iso) return '—'
+  const seg = Math.max(0, (ahora - new Date(iso)) / 1000)
+  if (seg < 60) return 'hace menos de 1 min'
+  if (seg < 3600) return `hace ${Math.floor(seg / 60)} min`
+  if (seg < 86400) return `hace ${Math.floor(seg / 3600)} h`
+  const dias = Math.floor(seg / 86400)
+  return `hace ${dias} ${dias === 1 ? 'día' : 'días'}`
+}
+
+/** Fecha y hora de un instante, en hora Argentina: "01/12/2026 14:05". */
+export function fechaHoraAR(iso) {
+  if (!iso) return '—'
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
+  )
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
+}

@@ -93,6 +93,8 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - Ningún archivo con datos (`salida/`, `*.csv`) se sube a git.
 - Todas las tablas con RLS; los permisos se resuelven en `privado.*` (migración 0001).
   Desde las apps solo se puede agregar (select + insert), nunca update/delete.
+  En las políticas, las funciones van envueltas: `using ((select privado.puede_x()))`, para
+  que se evalúen una vez por consulta y no por fila (ver 0013).
 - Cupo de tráfico de salida (egress) del plan gratuito: 5 GB/mes. Las tareas automáticas no
   leen tablas de la base: mandan los datos a una función de la base que compara y responde
   poco (ver 0011; leer las sirenas cada 2 min gastaba ~4 GB/mes).
@@ -107,7 +109,7 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0011 (0012 pendiente), históricos de alertas y Tarima,
+- Aplicado en el proyecto real: migraciones 0001–0012 (0013 pendiente), históricos de alertas y Tarima,
   usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
   panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
   Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
@@ -146,8 +148,10 @@ Hecho (01/12/2026): app de carga probada por el usuario y renovada visualmente; 
 reportes etapa 1 (alertas)** con migración 0010 (feriados, turnos, `reporte_alertas`).
 Falta: aplicar la 0010 en Supabase y probar el reporte con datos reales.
 
+Hecho (01/12/2026): botón PDF, semáforo, etapa 2 (vecinos y sirenas en vivo, 0013).
+
 Próximos pasos de desarrollo (reportes por etapas, decisión del usuario):
-1. Etapa 2: vecinos registrados y sirenas en vivo dentro del reporte de alertas.
+1. Aplicar la 0013 y probar vecinos y sirenas con datos reales.
 2. Etapa 3: reporte de Tarima (riesgo, cámaras, comisarías).
 3. Etapa 4: chat.
 4. Publicación en Cloudflare Pages.

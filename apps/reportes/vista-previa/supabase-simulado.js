@@ -146,9 +146,89 @@ function consulta(tabla) {
   return p
 }
 
+// ── Vecinos y sirenas inventados (etapa 2) ──────────────────────────────────
+function reporteVecinos({ p_zonas }) {
+  const zonas = [...ZONAS, 'Sin zona'].filter((z) => !p_zonas || p_zonas.includes(z))
+  const porZona = zonas.map((z) => {
+    const n = z === 'Sin zona' ? 1800 : VECINOS[z]
+    return { zona: z, n, dni_escaneado: Math.round(n * 0.62), altas_mes_actual: Math.round(n / 900) }
+  }).sort((a, b) => b.n - a.n)
+  const activos = porZona.reduce((a, z) => a + z.n, 0)
+  const parte = (f) => Math.round(activos * f)
+  const meses = []
+  const [a, m] = hoy.split('-').map(Number)
+  for (let i = 23; i >= 0; i--) {
+    const d = new Date(Date.UTC(a, m - 1 - i, 1))
+    meses.push({ mes: d.toISOString().slice(0, 7), n: i === 0 ? 3 : Math.round(900 + azar() * 900 - i * 15) })
+  }
+  const edades = [['Menos de 18', 0.01], ['18 a 29', 0.12], ['30 a 44', 0.3], ['45 a 59', 0.29], ['60 a 74', 0.19], ['75 o más', 0.08], ['Sin dato', 0.01]]
+  return {
+    activos, inactivos: parte(0.03), dni_escaneado: parte(0.62), altas_mes_actual: 3, altas_mismo_tramo_anterior: 41,
+    por_plataforma: [['Android', 0.83], ['iPhone', 0.12], ['Web', 0.001], ['Sin dato', 0.049]].map(([plataforma, f]) => ({ plataforma, n: parte(f) })),
+    por_sexo: [['Femenino', 0.68], ['Masculino', 0.31], ['Sin dato', 0.01]].map(([sexo, f]) => ({ sexo, n: parte(f) })),
+    por_edad: edades.map(([rango, f]) => ({ rango, n: parte(f), femenino: parte(f * 0.68), masculino: parte(f * 0.31) })),
+    por_zona: porZona,
+    altas_por_mes: meses,
+    sincronizado: new Date(Date.now() - 5 * 3600e3).toISOString(),
+    generado: new Date().toISOString(),
+  }
+}
+
+const centro = (z) => {
+  const pts = (z.geojson.type === 'Polygon' ? z.geojson.coordinates : z.geojson.coordinates.flat()).flat()
+  return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]
+}
+const SIRENAS = Array.from({ length: 1040 }, (_, i) => {
+  const z = zonasGeo[[0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 13][Math.floor(azar() * 16)]]
+  const [lng, lat] = centro(z)
+  const online = azar() > 0.06
+  return {
+    id: `s${i}`, chip: `AV-${String(10000 + i)}`, modelo: azar() > 0.2 ? 'Avatis' : 'NAC', zona: z.nombre,
+    direccion: `Calle ${Math.floor(azar() * 400)} ${Math.floor(azar() * 3000)}`,
+    lat: lat + (azar() - 0.5) * 0.012, lng: lng + (azar() - 0.5) * 0.014, online,
+    desde: new Date(Date.now() - (online ? 30 : azar() * 90) * 3600e3).toISOString(),
+    error_sd: !online && azar() > 0.7, error_actualizacion: false,
+  }
+})
+const reporteSirenas = () => ({
+  sirenas: SIRENAS.map((s) => ({ ...s })),
+  inactivas: 4,
+  disponibilidad: {
+    desde: new Date(Date.now() - 7 * 86400e3).toISOString(),
+    general: 94.3,
+    por_zona: ZONAS.map((z) => ({ zona: z, porcentaje: Math.round((88 + azar() * 11) * 10) / 10 })),
+  },
+  sincronizado: new Date(Date.now() - 60e3).toISOString(),
+  generado: new Date().toISOString(),
+})
+
+// Realtime simulado: cada 4 segundos una sirena cambia de estado.
+function canal() {
+  let alCambio = null
+  const c = {
+    on: (_tipo, _filtro, fn) => { alCambio = fn; return c },
+    subscribe: (fn) => {
+      setTimeout(() => fn?.('SUBSCRIBED'), 300)
+      c.intervalo = setInterval(() => {
+        const s = SIRENAS[Math.floor(azar() * SIRENAS.length)]
+        s.online = !s.online
+        alCambio?.({ new: { novit_id: s.id, chip_id: s.chip, modelo: s.modelo, cgm: s.zona, direccion: s.direccion, lat: s.lat, lng: s.lng,
+          online: s.online, activa: true, error_sd: false, error_actualizacion: false, ultima_vez_online: new Date().toISOString(), ultima_vez_offline: new Date().toISOString() } })
+      }, 4000)
+      return c
+    },
+  }
+  return c
+}
+
 export const configuracionCompleta = true
 export const supabase = {
   from: consulta,
-  rpc: (nombre, params) => new Promise((ok) => setTimeout(() => ok({ data: reporte(params), error: null }), 400)),
+  rpc: (nombre, params) => new Promise((ok) => setTimeout(() => ok({
+    data: nombre === 'reporte_vecinos' ? reporteVecinos(params) : nombre === 'reporte_sirenas' ? reporteSirenas() : reporte(params),
+    error: null,
+  }), 400)),
+  channel: canal,
+  removeChannel: (c) => clearInterval(c.intervalo),
   auth: { updateUser: async () => ({ error: null }), signInWithPassword: async () => ({ error: { message: 'Invalid login credentials' } }), signOut: async () => {} },
 }

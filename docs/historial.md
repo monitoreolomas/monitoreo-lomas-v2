@@ -209,3 +209,21 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
     solo con al menos 5 alertas en alguno de los dos períodos (para no destacar 1 → 3).
 - Migración 0012: reemplaza `reporte_alertas` (misma firma) con `vecinos_total`,
   `vecinos_por_zona` y `cambios`, sin `tiempos`. Los tiempos siguen guardados en `alertas`.
+
+## 14. PDF, semáforo y etapa 2: vecinos y sirenas en vivo (01/12/2026)
+
+- **Descargar PDF**: usa la impresión del navegador ("Guardar como PDF") con hoja preparada
+  (A4 apaisado, colores claros siempre, sin botones, encabezado con período/filtros/usuario).
+  Se eligió sobre una librería de PDF: más nítido y sin peso extra. Los SVG tienen viewBox
+  para escalar al papel.
+- Pedidos del usuario: indicador "Zona con más alertas" y **semáforo** en las variaciones
+  (alertas: subir = rojo, bajar = verde; vecinos: al revés; siempre con flecha y texto).
+- Etapa 2 (pestañas dentro del reporte de alertas: Alertas · Vecinos registrados · Sirenas
+  en vivo). Migración 0013: `reporte_vecinos(zonas)` y `reporte_sirenas()`.
+  · Sirenas: foto completa al abrir y después solo los cambios por Realtime; la disponibilidad
+    (7 días, desde el historial) se pide cada 10 min. Online/offline usan colores de estado.
+  · Colores de plataforma y sexo: los tres primeros de la paleta validada (azul/violeta fallaba).
+- **Rendimiento de RLS**: con 42 mil vecinos el reporte de alertas tardaba 16,7 s en PGlite
+  porque las políticas llamaban a `privado.puede_*()` en cada fila. La 0013 las envuelve en
+  `(select ...)` (se evalúan una vez por consulta): 0,7 s. No cambia quién ve qué (96 pruebas OK).
+  Regla: toda política nueva usa `(select privado.funcion())`.

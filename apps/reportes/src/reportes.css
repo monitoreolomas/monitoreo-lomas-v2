@@ -79,6 +79,7 @@
 
 /* ── Indicadores ──────────────────────────────────────────── */
 .indicadores { display: grid; grid-template-columns: 1.3fr repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.indicadores-5 { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); }
 .indicadores-chicos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
 .indicadores-chicos .indicador { box-shadow: none; background: var(--superficie-2); }
 .indicador {
@@ -199,6 +200,15 @@
   border-radius: 99px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--serie-secuencial) 12%, var(--superficie)), var(--serie-secuencial));
 }
+.leyenda-muestra.redonda { border-radius: 50%; }
+.en-vivo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.punto-vivo { width: 9px; height: 9px; border-radius: 50%; background: var(--borde-fuerte); }
+.punto-vivo.conectado { background: var(--estado-bien); animation: latido 2s ease-in-out infinite; }
+@keyframes latido { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--estado-bien) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .punto-vivo.conectado { animation: none; } }
+.zona-fondo { fill: var(--superficie-3); stroke: var(--superficie); stroke-width: 1.5; }
+.punto { stroke: var(--superficie); stroke-width: 1.5; }
+.punto:hover, .punto:focus-visible { stroke: var(--texto); stroke-width: 2; }
 .zona { stroke: var(--superficie); stroke-width: 1.5; transition: opacity 0.15s; }
 .zona:hover, .zona.activa { stroke: var(--texto); stroke-width: 2; }
 
@@ -294,3 +304,8 @@
   .segmentado > svg { width: 100%; height: 28px; }
   .barra-variacion { display: flex; }
 }
+
+/* Pestañas del módulo de alertas */
+.modulo-pestanias { margin-bottom: 18px; overflow-x: auto; }
+.modulo-pestanias .segmento button { height: 36px; padding: 0 14px; }
+@media print { .indicadores-5 { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); } }

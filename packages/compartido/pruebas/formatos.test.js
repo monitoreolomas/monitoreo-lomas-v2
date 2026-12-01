@@ -29,3 +29,12 @@ test('marcas de eje redondas', () => {
   assert.deepEqual(marcasEje(7), [0, 2, 4, 6, 8])
   assert.deepEqual(marcasEje(0), [0, 1])
 })
+
+test('hace cuánto y fecha y hora en Argentina', async () => {
+  const { haceCuanto, fechaHoraAR } = await import('../src/formatos.js')
+  const ahora = new Date('2026-12-01T15:00:00Z')
+  assert.equal(haceCuanto('2026-12-01T14:55:00Z', ahora), 'hace 5 min')
+  assert.equal(haceCuanto('2026-12-01T12:00:00Z', ahora), 'hace 3 h')
+  assert.equal(haceCuanto('2026-11-30T14:00:00Z', ahora), 'hace 1 día')
+  assert.equal(fechaHoraAR('2026-12-01T02:30:00Z'), '30/11/2026 23:30')
+})

@@ -7,7 +7,7 @@ import { Login } from '@monitoreo/compartido/Login.jsx'
 import { CambiarClave } from '@monitoreo/compartido/CambiarClave.jsx'
 import { Aviso, Cargando, Encabezado } from '@monitoreo/compartido/Pantallas.jsx'
 import { puede } from '@monitoreo/compartido/roles.js'
-import { ReporteAlertas } from './alertas/ReporteAlertas.jsx'
+import { ModuloAlertas } from './alertas/ModuloAlertas.jsx'
 
 const TITULO = 'Reportes'
 
@@ -26,10 +26,10 @@ const MODULOS = [
     id: 'alertas',
     permiso: 'verReporteAlertas',
     titulo: 'Alertas',
-    descripcion: 'Totales, evolución, zonas, mapa, turnos y tiempos de respuesta.',
+    descripcion: 'Totales, evolución, zonas y mapa; vecinos registrados y sirenas en vivo.',
     icono: BellRing,
     color: 'var(--serie-sirena)',
-    Componente: ReporteAlertas,
+    Componente: ModuloAlertas,
   },
   {
     id: 'tarima',
@@ -112,7 +112,8 @@ function useRuta() {
 function Principal({ modulos }) {
   const [ruta, ir] = useRuta()
   const { perfil } = useSesion()
-  const elegido = modulos.find((m) => m.id === ruta) ?? (modulos.length === 1 ? modulos[0] : null)
+  const [base, sub] = ruta.split('/')
+  const elegido = modulos.find((m) => m.id === base) ?? (modulos.length === 1 ? modulos[0] : null)
 
   if (ruta === 'clave') return <CambiarClave alTerminar={() => ir('')} />
 
@@ -121,7 +122,7 @@ function Principal({ modulos }) {
       <Encabezado titulo={elegido && modulos.length > 1 ? `Reporte de ${elegido.titulo.toLowerCase()}` : TITULO} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
       <main className="contenido contenido-ancho">
         {elegido ? (
-          <elegido.Componente />
+          <elegido.Componente sub={sub} ir={ir} />
         ) : (
           <>
             <div className="titulo-pagina">
