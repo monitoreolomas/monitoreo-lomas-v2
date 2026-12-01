@@ -154,10 +154,14 @@ Falta: aplicar la 0010 en Supabase y probar el reporte con datos reales.
 
 Hecho (01/12/2026): botón PDF, semáforo, etapa 2 (vecinos y sirenas en vivo, 0013).
 
-Próximos pasos de desarrollo (reportes por etapas, decisión del usuario):
-1. Aplicar la 0013 y probar vecinos y sirenas con datos reales.
-2. Configurar y probar el chat (clave de Gemini, 0016, función chat-datos).
-4. Publicación en Cloudflare Pages.
+Chat (en pausa por decisión del usuario, 01/12/2026): 0017 aplicada y función con `/diagnostico`
+publicada. El plan gratuito de Gemini no sirve hoy: Flash 503 (saturado), Pro 429 (sin cupo),
+2.5 no disponible para cuentas nuevas, gemini-4-hydrogen no figura. Opciones ofrecidas: A) probar
+los Flash Lite con `/diagnostico`; B) Gemini con facturación (recomendada para el análisis);
+C) Groq gratis. La red de la PC del usuario bloquea las APIs de IA: probar siempre desde Supabase.
+
+En curso: **publicación en Cloudflare Pages** (dos proyectos conectados a GitHub; `_headers` con
+CSP en `apps/*/public`; si se agrega un servicio externo, sumarlo a `connect-src`).
 
 ## Entorno
 

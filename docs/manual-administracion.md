@@ -601,5 +601,21 @@ Comandos (desde la carpeta del proyecto, en PowerShell):
 Cada app necesita su archivo `.env` (copiado de `.env.example`) con la URL de Supabase y la clave
 publishable.
 
+**Publicación (Cloudflare Pages)**: dos proyectos de Cloudflare Pages conectados al repositorio de
+GitHub, uno por app. Cada vez que se sube un cambio a `main`, Cloudflare compila y publica solo
+(Workers & Pages → el proyecto → Deployments muestra cada publicación; ahí también se puede volver
+a una anterior con "Rollback").
+
+| Ajuste | App de carga | App de reportes |
+|---|---|---|
+| Build command | `npm run build:carga` | `npm run build:reportes` |
+| Build output directory | `apps/carga/dist` | `apps/reportes/dist` |
+| Root directory | (vacío: la raíz del repositorio) | (vacío) |
+| Variables | `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` | las mismas |
+
+Los archivos `apps/*/public/_headers` agregan encabezados de seguridad (entre ellos, una política
+que solo permite conectarse a Supabase y que impide que buscadores indexen las apps). Si en el
+futuro las apps usan otro servicio externo, hay que sumarlo ahí o el navegador lo va a bloquear.
+
 Entorno de la PC: Node portable en `C:\Users\AD857964\tools\node` (no se puede instalar Node en el
 equipo); el proyecto está fuera de OneDrive a propósito; el respaldo del código es GitHub.
