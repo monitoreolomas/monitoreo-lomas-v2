@@ -9,6 +9,9 @@ Hosting: Cloudflare Pages.
 
 ## Estructura
 
+Manuales: `docs/manual-administracion.md` (administrador: usuarios, correcciones, tareas y arquitectura)
+y `docs/manual-usuario.md` (quienes usan las apps: cómo cargar y cómo leer cada reporte).
+
 ```
 apps/carga/               App de carga de alertas y novedades de Tarima (React + Vite)
 packages/compartido/      Código común: sesión, login, cambio de contraseña, fechas, CSV, estilos

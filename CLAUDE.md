@@ -4,6 +4,9 @@ Reemplazo desde cero del sistema anterior de alertas y Tarima del municipio de L
 El recorrido completo de cómo se llegó hasta acá (decisiones, motivos, hallazgos) está en
 `docs/historial.md`. Leerlo antes de tomar decisiones de diseño.
 
+Manuales: `docs/manual-administracion.md` (gestión y arquitectura) y `docs/manual-usuario.md`
+(uso de las apps). **Actualizarlos cuando cambie algo que describen.**
+
 Idioma: todo en español rioplatense (código, comentarios, textos de las apps y respuestas).
 
 ## Cómo trabajar con el usuario
