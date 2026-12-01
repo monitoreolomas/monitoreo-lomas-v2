@@ -428,6 +428,44 @@ for (const [quien, uid] of [["operador de alertas", U.opAlertas], ["encargado de
   });
 }
 
+console.log("\nReporte de Tarima (0015):");
+{
+  const hoyT = (await db.query("select privado.hoy_ar()::text d")).rows[0].d;
+  const inicioT = hoyT.slice(0, 8) + "01";
+  const repT = (extra = "") => db.query(`select public.reporte_tarima('${inicioT}', '${hoyT}'${extra}) r`).then((x) => x.rows[0].r);
+  await como(U.encTarima, async () => {
+    // Las 3 novedades cargadas hoy por el operador: Robo (Cria 1ra, cámara), Otros (Cria 2da, sin cámara), Hurto (Cria 3ra, cámara).
+    const r = await repT();
+    const cat = Object.fromEntries(r.por_categoria.map((c) => [c.categoria, c]));
+    const com = Object.fromEntries(r.por_comisaria.map((c) => [c.comisaria, c]));
+    const chequeos = {
+      "total 3": r.total === 3,
+      "índice de riesgo = promedio de pesos (3 + 1 + 2) / 3 = 2": r.riesgo.indice === 2,
+      "cámara: 2 con, 1 sin": r.camara.con === 2 && r.camara.sin === 1 && r.camara.sin_dato === 0,
+      "categorías con su peso y subcategorías": cat.Robo?.n === 1 && cat.Robo?.riesgo === 3 && cat.Robo?.subcategorias[0]?.subcategoria === "Moto",
+      "las 10 categorías aparecen aunque estén en 0": r.por_categoria.length === 10,
+      "comisaría con su zona y su cruce por categoría": com["Cria 1ra"]?.n === 1 && com["Cria 1ra"]?.zona === "Lomas de Zamora" && com["Cria 1ra"]?.por_categoria.Robo === 1,
+      "las 13 comisarías aparecen": r.por_comisaria.length === 13,
+      "calor 7×24 y 24 horas": r.calor.length === 7 && r.por_hora.length === 24,
+    };
+    const fallidos = Object.entries(chequeos).filter(([, x]) => !x).map(([k]) => k);
+    fallidos.length ? mal(`reporte de Tarima: ${fallidos.join("; ")} → ${JSON.stringify({ total: r.total, riesgo: r.riesgo, camara: r.camara })}`)
+      : ok(`reporte de Tarima: ${Object.keys(chequeos).length} chequeos (riesgo, cámara, categorías, comisarías)`);
+    const robo = await repT(", array['Robo']");
+    robo.total === 1 && robo.por_categoria.length === 1 ? ok("filtro por categoría") : mal(`filtro Tarima: ${robo.total}`);
+    const t0 = Date.now();
+    const todo = (await db.query(`select public.reporte_tarima('2025-03-01', '${hoyT}', null, null, null, '2024-03-01', '2025-02-28') r`)).rows[0].r;
+    const ms = Date.now() - t0;
+    todo.total === historicoTarima + 3 && todo.camara.sin_dato > 0 && todo.cambios !== null
+      ? ok(`histórico completo: ${todo.total} novedades en ${ms} ms (índice ${todo.riesgo.indice}; ${todo.camara.sin_dato} sin dato de cámara)`)
+      : mal(`histórico de Tarima: ${todo.total} de ${historicoTarima + 3}`);
+  });
+  await como(U.direccion, async () => { (await repT()).total === 3 ? ok("dirección ve el reporte de Tarima") : mal("dirección no ve Tarima"); });
+  for (const [quien, uid] of [["encargado de alertas", U.encAlertas], ["operador de Tarima", U.opTarima]]) {
+    await como(uid, async () => { await espera(`${quien} no ve el reporte de Tarima`, () => repT(), true, /no puede ver el reporte de Tarima/); });
+  }
+}
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));
