@@ -35,8 +35,8 @@ Idioma: todo en español rioplatense (código, comentarios, textos de las apps y
 - **Stack (todo gratuito)**: Supabase (base, Auth, Edge Functions, pg_cron, Realtime) y
   Cloudflare Pages para el hosting (no Vercel: su plan gratuito es solo para uso no comercial).
   Frontend previsto: React + Vite (como el sistema viejo), un repo con las dos apps y código compartido.
-- **Chat**: hoy un modelo gratuito (Gemini, Groq u OpenRouter) detrás de una capa intermedia;
-  más adelante Claude, cuando el dueño del proyecto lo apruebe. El chat solo consulta totales
+- **Chat**: hoy Google Gemini (elegido por el usuario) detrás de la función `chat-datos`;
+  más adelante Claude, cuando el dueño del proyecto lo apruebe (cambiar secretos `CHAT_*`). El chat solo consulta totales
   y agrupaciones mediante funciones definidas por nosotros, nunca registros de personas.
 
 ## Usuarios y roles (7 personas)
@@ -109,7 +109,7 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0012 (0013, 0014 y 0015 pendientes), históricos de alertas y Tarima,
+- Aplicado en el proyecto real: migraciones 0001–0012 (0016 y función chat-datos pendientes), históricos de alertas y Tarima,
   usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
   panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
   Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
@@ -152,8 +152,7 @@ Hecho (01/12/2026): botón PDF, semáforo, etapa 2 (vecinos y sirenas en vivo, 0
 
 Próximos pasos de desarrollo (reportes por etapas, decisión del usuario):
 1. Aplicar la 0013 y probar vecinos y sirenas con datos reales.
-2. Probar el reporte de Tarima (0015) con datos reales.
-3. Etapa 4: chat.
+2. Configurar y probar el chat (clave de Gemini, 0016, función chat-datos).
 4. Publicación en Cloudflare Pages.
 
 ## Entorno

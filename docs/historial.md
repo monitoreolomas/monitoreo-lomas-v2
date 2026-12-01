@@ -249,3 +249,18 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Las 10 categorías de Tarima superan los colores distinguibles: en los gráficos las barras van
   en un solo color y el color de la categoría queda solo en el ícono.
 - Secciones comunes a alertas y Tarima en `apps/reportes/src/secciones.jsx`.
+
+## 17. Chat de datos · etapa 4 (01/12/2026)
+
+- Proveedor elegido por el usuario: **Google Gemini** (cupo gratuito más generoso). Modelo por
+  secreto `CHAT_MODELO` (búsqueda del 01/12/2026: estables `gemini-3.8-flash` y `gemini-3.6-flash`;
+  no se pudo confirmar en la página de Google cuáles están en el plan gratuito).
+- Función `chat-datos` (formato "chat completions" de OpenAI, que Gemini, Groq y OpenRouter
+  aceptan: cambiar de proveedor = cambiar `CHAT_URL`, `CHAT_MODELO` y `CHAT_CLAVE`).
+  El modelo no ve la base: tiene 4 herramientas (alertas, Tarima, vecinos, sirenas) que llaman
+  a las funciones de reporte **con la sesión de quien pregunta** (rigen sus permisos), y
+  devuelven versiones recortadas. De sirenas no se mandan direcciones ni identificadores.
+  Se le dan la fecha de hoy y los períodos comunes ya calculados.
+- Migración 0016: `chat_registrar_consulta()` (permisos + límite 40/hora y 200/día por persona);
+  `chat_uso` guarda solo cuándo se preguntó, nunca el texto. La conversación no se guarda.
+- Pruebas: `supabase/pruebas/probar-chat.mjs` (modelo y base simulados).

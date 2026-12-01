@@ -320,6 +320,21 @@ export const supabase = {
     error: null,
   }), 400)),
   channel: canal,
+  // Chat simulado: arma una respuesta de ejemplo con el reporte inventado del mes anterior.
+  functions: {
+    invoke: (_nombre, { body }) => new Promise((ok) => setTimeout(() => {
+      const pregunta = body.mensajes[body.mensajes.length - 1].content.toLowerCase()
+      const [a, m] = hoy.split('-').map(Number)
+      const ini = `${m === 1 ? a - 1 : a}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}-01`
+      const fin = sumar(`${hoy.slice(0, 8)}01`, -1)
+      const r = reporte({ p_desde: ini, p_hasta: fin })
+      const z = r.por_zona[0]
+      const respuesta = pregunta.includes('sirena')
+        ? `Ahora hay **${SIRENAS.filter((s) => !s.online).length} sirenas offline** de ${SIRENAS.length} (vista previa).`
+        : `Entre el ${ini.split('-').reverse().join('/')} y el ${fin.split('-').reverse().join('/')} hubo **${r.total.toLocaleString('es-AR')} alertas**.\n- La zona con más alertas fue **${z.zona}** (${z.n.toLocaleString('es-AR')}).\n- La categoría principal fue ${r.por_categoria.sort((x, y) => y.n - x.n)[0].categoria}.`
+      ok({ data: { respuesta, consultas: [{ herramienta: pregunta.includes('sirena') ? 'consultar_sirenas' : 'consultar_alertas', desde: pregunta.includes('sirena') ? null : ini, hasta: fin, error: null }] }, error: null })
+    }, 1200)),
+  },
   removeChannel: (c) => clearInterval(c.intervalo),
   auth: { updateUser: async () => ({ error: null }), signInWithPassword: async () => ({ error: { message: 'Invalid login credentials' } }), signOut: async () => {} },
 }

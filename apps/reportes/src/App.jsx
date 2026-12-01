@@ -9,6 +9,7 @@ import { Aviso, Cargando, Encabezado } from '@monitoreo/compartido/Pantallas.jsx
 import { puede } from '@monitoreo/compartido/roles.js'
 import { ModuloAlertas } from './alertas/ModuloAlertas.jsx'
 import { ReporteTarima } from './tarima/ReporteTarima.jsx'
+import { Chat } from './chat/Chat.jsx'
 
 const TITULO = 'Reportes'
 
@@ -137,6 +138,7 @@ function Principal({ modulos }) {
           </>
         )}
       </main>
+      <Chat />
     </>
   )
 }

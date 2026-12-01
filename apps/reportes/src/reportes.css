@@ -325,3 +325,49 @@
 /* Barras que se pueden elegir con un clic (categorías de Tarima) */
 .barra-fila.elegible { cursor: pointer; }
 .barra-fila.elegida { background: var(--acento-suave); box-shadow: inset 3px 0 0 var(--acento); }
+
+/* ── Chat de datos ────────────────────────────────────────── */
+.chat-boton {
+  position: fixed; right: 20px; bottom: 20px; z-index: 30;
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px;
+  border: 0; border-radius: 999px; background: var(--acento); color: var(--acento-texto);
+  font-weight: 650; font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 24px rgb(37 99 235 / 35%);
+}
+.chat-boton:hover { background: var(--acento-hover); }
+.chat {
+  position: fixed; right: 20px; bottom: 20px; z-index: 30;
+  display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px)); height: min(640px, calc(100vh - 100px));
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; box-shadow: var(--sombra-3); overflow: hidden;
+}
+.chat-cabecera { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--borde); background: var(--superficie-2); }
+.chat-cabecera div { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
+.chat-cabecera small { color: var(--texto-3); font-size: 0.78rem; }
+.chat-mensajes { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.chat-bienvenida p { margin: 0 0 10px; }
+.chat-sugerencias { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.chat-sugerencias button {
+  text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--borde-fuerte);
+  background: var(--superficie); cursor: pointer; font-size: 0.88rem; color: var(--texto-2);
+}
+.chat-sugerencias button:hover { border-color: var(--acento); color: var(--texto); background: var(--acento-suave); }
+.chat-mensaje { max-width: 90%; padding: 9px 12px; border-radius: 14px; font-size: 0.92rem; line-height: 1.45; }
+.chat-mensaje p { margin: 0 0 6px; }
+.chat-mensaje p:last-child { margin-bottom: 0; }
+.chat-mensaje ul { margin: 2px 0 6px; padding-left: 18px; }
+.chat-usuario { align-self: flex-end; background: var(--acento); color: var(--acento-texto); border-bottom-right-radius: 4px; }
+.chat-asistente { align-self: flex-start; background: var(--superficie-3); border-bottom-left-radius: 4px; }
+.chat-pensando { display: inline-flex; align-items: center; gap: 8px; color: var(--texto-3); }
+.chat-consultas { display: block; margin-top: 6px; font-size: 0.74rem; color: var(--texto-3); }
+.chat-entrada { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-top: 1px solid var(--borde); }
+.chat-entrada textarea {
+  flex: 1; resize: none; max-height: 120px; min-height: 40px; padding: 9px 12px;
+  border: 1px solid var(--borde-fuerte); border-radius: 10px; background: var(--superficie); field-sizing: content;
+}
+.chat-entrada textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent); }
+.chat-pie { margin: 0; padding: 0 12px 10px; font-size: 0.72rem; color: var(--texto-3); }
+@media (max-width: 560px) {
+  .chat { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; }
+  .chat-boton span { display: none; }
+  .chat-boton { padding: 0 14px; }
+}
+@media print { .chat, .chat-boton { display: none !important; } }
