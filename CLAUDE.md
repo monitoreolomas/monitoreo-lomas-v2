@@ -113,7 +113,7 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
 - La clave **publishable** va en el `.env` de cada app (es pública por diseño; los permisos los
   da RLS). El usuario la tiene; pedírsela si hace falta (empieza con `sb_publishable_`).
   La clave secret/service_role nunca sale de Supabase.
-- Aplicado en el proyecto real: migraciones 0001–0017, función chat-datos (con `/diagnostico`), históricos de alertas y Tarima,
+- Aplicado en el proyecto real: migraciones 0001–0018, función chat-datos (con `/diagnostico`), históricos de alertas y Tarima,
   usuarios del director y del admin, función `sincronizar-novit` (publicada desde el editor del
   panel, "Verify JWT" apagado, secretos `NOVIT_TOKEN` y `CLAVE_TAREAS`) y `supabase/tareas/`.
   Primera sincronización OK el 01/12/2026: 41.798 vecinos y 1.040 sirenas (983 online).
@@ -158,7 +158,7 @@ los Flash Lite con `/diagnostico`; B) Gemini con facturación (recomendada para 
 C) Groq gratis. La red de la PC del usuario bloquea las APIs de IA: probar siempre desde Supabase.
 
 Hecho (02/12/2026): **Mi reporte** (pestaña para armar un reporte propio y guardarlo como plantilla;
-migración 0018, **pendiente de aplicar**; catálogo en `apps/reportes/src/mi-reporte/catalogo.jsx`).
+migración 0018 aplicada; catálogo en `apps/reportes/src/mi-reporte/catalogo.jsx`).
 
 Hecho (01/12/2026): **publicadas en Cloudflare**: carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev y reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev
 (subdominio de cuenta `monitoreolomasapp`). El panel creó Workers, no Pages: se publica con

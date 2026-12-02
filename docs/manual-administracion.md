@@ -426,11 +426,10 @@ desde el panel del proyecto (*Restore*).
 - **Una migración aplicada nunca se edita**: cualquier ajuste va en un archivo nuevo con el número
   siguiente.
 - Antes de aplicarlas se prueban en una base local (`supabase/pruebas/`).
-- Aplicadas al 01/12/2026: de la 0001 a la 0017.
+- Aplicadas al 02/12/2026: de la 0001 a la 0018.
 
 ## 12. Pendientes conocidos
 
-- Aplicar la migración 0018 (Mi reporte: plantillas) en el SQL Editor.
 - Re-exportar desde Novit el día 30/11/2026 completo y reimportarlo (el histórico se exportó durante ese día).
 - Chat (en pausa): el plan gratuito de Gemini hoy no responde (saturado o sin cupo). Opciones: probar
   los modelos Flash Lite con `/diagnostico`, activar la facturación de Gemini o pasar a Groq.
@@ -568,7 +567,7 @@ Todas verifican el rol de quien consulta. Con el histórico completo responden e
 | 0015 | Reporte de Tarima |
 | 0016 | Chat: límite de uso |
 | 0017 | Chat: modo análisis con límite propio |
-| 0018 | Mi reporte: plantillas por usuario (pendiente de aplicar) |
+| 0018 | Mi reporte: plantillas por usuario |
 
 ## 16. Seguridad y privacidad
 
