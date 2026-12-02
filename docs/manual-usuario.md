@@ -324,7 +324,8 @@ cada uno ve los bloques de los módulos que tiene habilitados.
    categoría se pueden elegir por separado.
 3. A la derecha, en **En tu reporte**, está el orden. Con las flechas (subir / bajar) lo cambiás y con
    la ✕ quitás un bloque. Los indicadores seguidos se muestran en una misma fila.
-4. Elegí el **período** (por defecto, el mes anterior). Todos los bloques se calculan con ese período,
+4. Elegí el **período** arriba de todo, en **Período del reporte** (por defecto, el mes anterior;
+   también se puede cambiar desde la vista previa). Todos los bloques se calculan con ese período,
    para **todo el municipio** (sin filtros) y con la misma comparación que los reportes.
 5. Tocá **Vista previa** para ver en pantalla cómo va a salir el PDF (una hoja A4 apaisada, con el
    logo, el título y el período). **Volver al armado** te devuelve a la edición.

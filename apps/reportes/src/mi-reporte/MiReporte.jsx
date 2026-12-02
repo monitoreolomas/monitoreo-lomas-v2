@@ -151,6 +151,16 @@ export function MiReporte() {
         </div>
       </div>
 
+      {/* El período va arriba de todo: define todos los números del reporte. */}
+      <div className="filtros no-imprimir" role="search" aria-label="Período del reporte">
+        <span className="mr-etiqueta-periodo">Período del reporte</span>
+        <SelectorPeriodo preset={f.preset} personalizado={f.personalizado} periodo={periodo} alCambiar={(c) => setF({ ...f, ...c })} />
+        {recargando && listo && <span className="nota filtro-cargando"><LoaderCircle size={15} className="girando" /> Actualizando…</span>}
+      </div>
+      {f.preset === 'personalizado' && !periodo && (
+        <p className="aviso aviso-alerta"><CircleExclamationPoint size={18} /> Elegí las dos fechas (la primera no puede ser posterior a la segunda).</p>
+      )}
+
       {!previa && (
         <>
 
@@ -216,14 +226,6 @@ export function MiReporte() {
           </div>
         )}
       </section>
-
-      <div className="filtros no-imprimir" role="search" aria-label="Período del reporte">
-        <SelectorPeriodo preset={f.preset} personalizado={f.personalizado} periodo={periodo} alCambiar={(c) => setF({ ...f, ...c })} />
-        {recargando && listo && <span className="nota filtro-cargando"><LoaderCircle size={15} className="girando" /> Actualizando…</span>}
-      </div>
-      {f.preset === 'personalizado' && !periodo && (
-        <p className="aviso aviso-alerta"><CircleExclamationPoint size={18} /> Elegí las dos fechas (la primera no puede ser posterior a la segunda).</p>
-      )}
 
         </>
       )}
