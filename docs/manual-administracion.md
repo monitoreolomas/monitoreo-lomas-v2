@@ -67,6 +67,9 @@ controla la base de datos (aunque alguien modificara la app, la base no le darí
 | `direccion` | Director y ayudante | | | ✔ | ✔ | Ambos |
 | `admin` | Administrador | ✔ | ✔ | ✔ | ✔ | Ambos |
 
+**Mi reporte** (armar un reporte propio y guardarlo como plantilla) está disponible para todos los
+roles que ven al menos un reporte, solo con los bloques de los módulos que pueden ver.
+
 Quienes cargan ven, en la app de carga, lo cargado en el **mes en curso** (para evitar duplicados).
 Los reportes muestran todo el histórico.
 
@@ -189,6 +192,7 @@ order by p.activo desc, p.rol, p.nombre;
 | Alguien escribe mal su usuario o le da "Usuario o contraseña incorrectos" | Verificar el usuario con la consulta 3.5; si no recuerda la contraseña, 3.2. |
 | Un usuario aparece como "Usuario sin acceso" | No tiene perfil (falta el paso 2 de 3.1) o está dado de baja (`activo = false`). |
 | Sospecha de que alguien conoce la contraseña de otro | Asignar una provisoria nueva (3.2). |
+| Alguien borró una plantilla de Mi reporte por error | Recuperarla con la consulta de la sección 15.1 (plantillas). |
 | Evitar que cualquiera se cree una cuenta | Authentication → Sign In / Providers → **Allow new users to sign up** apagado (ver pendientes). Aun encendido, una cuenta nueva sin perfil no ve nada. |
 
 ## 4. Corregir cargas (anular)
@@ -426,6 +430,7 @@ desde el panel del proyecto (*Restore*).
 
 ## 12. Pendientes conocidos
 
+- Aplicar la migración 0018 (Mi reporte: plantillas) en el SQL Editor.
 - Re-exportar desde Novit el día 30/11/2026 completo y reimportarlo (el histórico se exportó durante ese día).
 - Chat (en pausa): el plan gratuito de Gemini hoy no responde (saturado o sin cupo). Opciones: probar
   los modelos Flash Lite con `/diagnostico`, activar la facturación de Gemini o pasar a Groq.
@@ -508,6 +513,27 @@ Convenciones: todo en castellano (código, comentarios, textos); fechas siempre 
 | `feriados` | Feriados, puentes y asuetos | Administrador |
 | Catálogos | `categorias_alerta`, `cgm`, `comisarias`, `categorias_tarima`, `subcategorias_tarima`, `cgm_equivalencias` | Administrador |
 | `chat_uso` | Solo cuándo preguntó cada persona al chat (para el límite) | Función del chat |
+| `plantillas_reporte` | Plantillas de Mi reporte: qué bloques y en qué orden (nunca datos). Cada guardado agrega una versión; borrar agrega una versión marcada como borrada | Cada usuario, desde la app de reportes |
+
+**Plantillas de Mi reporte.** Cada persona ve solo las suyas (`mis_plantillas()` devuelve la última
+versión de cada una). Desde el SQL Editor, para ver las de todos o recuperar una borrada:
+
+```sql
+-- Última versión de cada plantilla (incluidas las borradas), con su autor
+select distinct on (p.plantilla) p.plantilla, f.nombre as autor, p.nombre, p.borrada, p.creado_en
+from plantillas_reporte p join perfiles f on f.id = p.autor
+order by p.plantilla, p.id desc;
+
+-- Recuperar una borrada: volver a agregar su última versión no borrada (cambiar el id)
+insert into plantillas_reporte (plantilla, autor, nombre, titulo, bloques)
+select plantilla, autor, nombre, titulo, bloques from plantillas_reporte
+where plantilla = 'ID-DE-LA-PLANTILLA' and not borrada
+order by id desc limit 1;
+```
+
+Los bloques se guardan con identificadores como `alertas.total` o `tarima.riesgo` (lista en
+`apps/reportes/src/mi-reporte/catalogo.jsx`). **No cambiar esos identificadores** en el código: las
+plantillas que los usan perderían ese bloque.
 
 ### 15.2 Funciones de reporte (los cálculos)
 
@@ -517,6 +543,7 @@ Convenciones: todo en castellano (código, comentarios, textos); fechas siempre 
 | `reporte_vecinos(desde, hasta, zonas, comparación)` | Registrados, altas, perfil y evolución |
 | `reporte_sirenas()` | Estado de cada sirena y disponibilidad de 7 días |
 | `reporte_tarima(desde, hasta, categorías, comisarías, zonas, comparación)` | Todo el reporte de Tarima |
+| `mis_plantillas()` | Las plantillas de Mi reporte de quien consulta (última versión de cada una) |
 
 Todas verifican el rol de quien consulta. Con el histórico completo responden en menos de un segundo.
 
@@ -541,6 +568,7 @@ Todas verifican el rol de quien consulta. Con el histórico completo responden e
 | 0015 | Reporte de Tarima |
 | 0016 | Chat: límite de uso |
 | 0017 | Chat: modo análisis con límite propio |
+| 0018 | Mi reporte: plantillas por usuario (pendiente de aplicar) |
 
 ## 16. Seguridad y privacidad
 

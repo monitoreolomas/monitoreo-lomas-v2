@@ -113,52 +113,85 @@ export function ReporteTarima() {
   )
 }
 
+/**
+ * Indicadores del reporte. Cada uno devuelve las props de <Indicador> a partir de los datos:
+ * los usan este reporte y "Mi reporte" (que elige cuáles mostrar).
+ */
+export const KPIS_TARIMA = [
+  {
+    id: 'total',
+    titulo: 'Novedades en el período',
+    props: (r) => ({
+      principal: true,
+      etiqueta: 'Novedades en el período',
+      valor: numero(r.total),
+      actual: r.total,
+      anterior: r.total_anterior,
+      aclaracion: r.comparacion ? `vs. ${numero(r.total_anterior)} del ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)}` : `${r.periodo.dias} días`,
+    }),
+  },
+  {
+    id: 'riesgo',
+    titulo: 'Índice de riesgo',
+    props: (r) => ({
+      icono: ShieldExclamationPoint,
+      etiqueta: 'Índice de riesgo',
+      valor: r.riesgo.indice === null ? '—' : numeroDecimal(r.riesgo.indice),
+      actual: r.riesgo.indice,
+      anterior: r.riesgo.indice === null ? null : r.riesgo.indice_anterior,
+      aclaracion: 'escala 1 (bajo) a 5 (alto)',
+    }),
+  },
+  {
+    id: 'camara',
+    titulo: 'Vistas por cámara',
+    props: (r) => {
+      const conDato = r.camara.con + r.camara.sin
+      return {
+        icono: Video,
+        etiqueta: 'Vistas por cámara',
+        valor: conDato ? porcentaje(r.camara.con, conDato) : '—',
+        actual: pct(r.camara.con, conDato),
+        anterior: r.camara.con_dato_anterior ? pct(r.camara.con_anterior, r.camara.con_dato_anterior) : null,
+        subirEsBueno: true,
+        aclaracion: `${numero(r.camara.con)} de ${numero(conDato)}${r.camara.sin_dato ? ` · ${numero(r.camara.sin_dato)} sin dato` : ''}`,
+      }
+    },
+  },
+  {
+    id: 'comisaria_lider',
+    titulo: 'Comisaría con más novedades',
+    props: (r) => {
+      const c = r.por_comisaria.find((x) => x.n > 0)
+      return { icono: Building, etiqueta: 'Comisaría con más novedades', valor: c?.comisaria ?? '—', actual: c?.n, anterior: c ? c.n_anterior : null, aclaracion: c ? `${numero(c.n)} · ${porcentaje(c.n, r.total)}` : '' }
+    },
+  },
+  {
+    id: 'zona_lider',
+    titulo: 'Zona con más novedades',
+    props: (r) => {
+      const z = r.por_zona.find((x) => x.zona !== 'Sin zona' && x.n > 0)
+      return { icono: IconoMapa, etiqueta: 'Zona con más novedades', valor: z?.zona ?? '—', actual: z?.n, anterior: z ? z.n_anterior : null, aclaracion: z ? `${numero(z.n)} · ${porcentaje(z.n, r.total)}` : '' }
+    },
+  },
+  {
+    id: 'hora_pico',
+    titulo: 'Hora pico',
+    props: (r) => ({
+      icono: Clock,
+      etiqueta: 'Hora pico',
+      valor: r.picos.hora === null ? '—' : `${String(r.picos.hora).padStart(2, '0')} a ${String(r.picos.hora + 1).padStart(2, '0')} h`,
+      aclaracion: r.picos.hora === null ? '' : `${numero(r.por_hora[r.picos.hora].n)} novedades · turno ${r.picos.turno?.toLowerCase() ?? ''}`,
+    }),
+  },
+]
+
 function Indicadores({ r }) {
-  const comp = r.comparacion
-  const conDato = r.camara.con + r.camara.sin
-  const comisaria = r.por_comisaria.find((c) => c.n > 0)
-  const zona = r.por_zona.find((z) => z.zona !== 'Sin zona' && z.n > 0)
-  return (
-    <div className="indicadores">
-      <Indicador
-        principal
-        etiqueta="Novedades en el período"
-        valor={numero(r.total)}
-        actual={r.total}
-        anterior={r.total_anterior}
-        aclaracion={comp ? `vs. ${numero(r.total_anterior)} del ${formatearFecha(comp.desde)} al ${formatearFecha(comp.hasta)}` : `${r.periodo.dias} días`}
-      />
-      <Indicador
-        icono={ShieldExclamationPoint}
-        etiqueta="Índice de riesgo"
-        valor={r.riesgo.indice === null ? '—' : numeroDecimal(r.riesgo.indice)}
-        actual={r.riesgo.indice}
-        anterior={r.riesgo.indice === null ? null : r.riesgo.indice_anterior}
-        aclaracion="escala 1 (bajo) a 5 (alto)"
-      />
-      <Indicador
-        icono={Video}
-        etiqueta="Vistas por cámara"
-        valor={conDato ? porcentaje(r.camara.con, conDato) : '—'}
-        actual={pct(r.camara.con, conDato)}
-        anterior={r.camara.con_dato_anterior ? pct(r.camara.con_anterior, r.camara.con_dato_anterior) : null}
-        subirEsBueno
-        aclaracion={`${numero(r.camara.con)} de ${numero(conDato)}${r.camara.sin_dato ? ` · ${numero(r.camara.sin_dato)} sin dato` : ''}`}
-      />
-      <Indicador icono={Building} etiqueta="Comisaría con más novedades" valor={comisaria?.comisaria ?? '—'} actual={comisaria?.n} anterior={comisaria ? comisaria.n_anterior : null} aclaracion={comisaria ? `${numero(comisaria.n)} · ${porcentaje(comisaria.n, r.total)}` : ''} />
-      <Indicador icono={IconoMapa} etiqueta="Zona con más novedades" valor={zona?.zona ?? '—'} actual={zona?.n} anterior={zona ? zona.n_anterior : null} aclaracion={zona ? `${numero(zona.n)} · ${porcentaje(zona.n, r.total)}` : ''} />
-      <Indicador
-        icono={Clock}
-        etiqueta="Hora pico"
-        valor={r.picos.hora === null ? '—' : `${String(r.picos.hora).padStart(2, '0')} a ${String(r.picos.hora + 1).padStart(2, '0')} h`}
-        aclaracion={r.picos.hora === null ? '' : `${numero(r.por_hora[r.picos.hora].n)} novedades · turno ${r.picos.turno?.toLowerCase() ?? ''}`}
-      />
-    </div>
-  )
+  return <div className="indicadores">{KPIS_TARIMA.map((k) => <Indicador key={k.id} {...k.props(r)} />)}</div>
 }
 
 /** Categorías (de mayor a menor) y, al lado, el detalle de la elegida por subcategoría. */
-function Categorias({ r, elegidas }) {
+export function Categorias({ r, elegidas }) {
   const filas = r.por_categoria
     .filter((c) => !elegidas || elegidas.includes(c.categoria))
     .sort((a, b) => b.n - a.n)
@@ -212,7 +245,7 @@ function Categorias({ r, elegidas }) {
   )
 }
 
-function Comisarias({ r }) {
+export function Comisarias({ r }) {
   const conCamara = r.por_comisaria
     .filter((c) => c.con_dato_camara > 0)
     .map((c) => ({ ...c, porcentaje: (c.con_camara / c.con_dato_camara) * 100 }))
@@ -260,7 +293,7 @@ function Comisarias({ r }) {
   )
 }
 
-function Zonas({ r, zonas, activa, alActivar }) {
+export function Zonas({ r, zonas, activa, alActivar }) {
   return (
     <>
       <Tarjeta
@@ -291,7 +324,7 @@ function Zonas({ r, zonas, activa, alActivar }) {
 }
 
 /** Comisaría × categoría (las 6 categorías con más novedades). */
-function Cruce({ r }) {
+export function Cruce({ r }) {
   const columnas = [...r.por_categoria]
     .sort((a, b) => b.n - a.n)
     .filter((c) => c.n > 0)

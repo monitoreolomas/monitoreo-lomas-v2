@@ -114,59 +114,89 @@ export function ReporteAlertas() {
 
 // ── Secciones ───────────────────────────────────────────────────────────────
 
+/**
+ * Indicadores del reporte. Cada uno es una función de los datos que devuelve las props de
+ * <Indicador>: así los usan este reporte y "Mi reporte" (que elige cuáles mostrar).
+ */
+export const KPIS_ALERTAS = [
+  {
+    id: 'total',
+    titulo: 'Alertas en el período',
+    props: (r) => ({
+      principal: true,
+      etiqueta: 'Alertas en el período',
+      valor: numero(r.total),
+      actual: r.total,
+      anterior: r.total_anterior,
+      aclaracion: r.comparacion ? `vs. ${numero(r.total_anterior)} del ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)}` : `${r.periodo.dias} días`,
+    }),
+  },
+  {
+    id: 'promedio',
+    titulo: 'Promedio diario',
+    props: (r) => ({
+      icono: CalendarDays,
+      etiqueta: 'Promedio diario',
+      valor: numeroDecimal(r.promedio_diario),
+      actual: r.promedio_diario,
+      anterior: r.comparacion && r.total_anterior !== null ? r.total_anterior / r.comparacion.dias : null,
+      aclaracion: 'alertas por día',
+    }),
+  },
+  {
+    id: 'zona_lider',
+    titulo: 'Zona con más alertas',
+    props: (r) => {
+      // La base ya devuelve las zonas ordenadas de mayor a menor; "Sin zona" no cuenta como zona.
+      const z = r.por_zona.find((x) => x.zona !== 'Sin zona')
+      const hay = z && z.n > 0
+      return {
+        icono: IconoMapa,
+        etiqueta: 'Zona con más alertas',
+        valor: hay ? z.zona : '—',
+        actual: z?.n,
+        anterior: hay ? z.n_anterior : null,
+        aclaracion: hay ? `${numero(z.n)} alertas · ${porcentaje(z.n, r.total)}` : '',
+      }
+    },
+  },
+  {
+    id: 'hora_pico',
+    titulo: 'Hora pico',
+    props: (r) => ({
+      icono: Clock,
+      etiqueta: 'Hora pico',
+      valor: r.picos.hora === null ? '—' : `${String(r.picos.hora).padStart(2, '0')} a ${String(r.picos.hora + 1).padStart(2, '0')} h`,
+      aclaracion: r.picos.hora === null ? '' : `${numero(r.por_hora[r.picos.hora].n)} alertas`,
+    }),
+  },
+  {
+    id: 'turno_pico',
+    titulo: 'Turno con más alertas',
+    props: (r) => ({
+      icono: Sun,
+      etiqueta: 'Turno con más alertas',
+      valor: r.picos.turno ?? '—',
+      aclaracion: r.picos.turno ? porcentaje(r.por_turno.find((t) => t.turno === r.picos.turno).n, r.total) + ' del total' : '',
+    }),
+  },
+  {
+    id: 'dia_pico',
+    titulo: 'Día con más alertas',
+    props: (r) => ({
+      icono: CalendarDays,
+      etiqueta: 'Día con más alertas',
+      valor: r.picos.dow ? DIAS_LARGOS[r.picos.dow - 1][0].toUpperCase() + DIAS_LARGOS[r.picos.dow - 1].slice(1) : '—',
+      aclaracion: r.picos.dow ? `${numero(r.por_dia_semana[r.picos.dow - 1].n)} alertas` : '',
+    }),
+  },
+]
+
 function Indicadores({ r }) {
-  const comp = r.comparacion
-  // La base ya devuelve las zonas ordenadas de mayor a menor; "Sin zona" no cuenta como zona.
-  const zonaLider = r.por_zona.find((z) => z.zona !== 'Sin zona')
-  return (
-    <div className="indicadores">
-      <Indicador
-        principal
-        etiqueta="Alertas en el período"
-        valor={numero(r.total)}
-        actual={r.total}
-        anterior={r.total_anterior}
-        aclaracion={comp ? `vs. ${numero(r.total_anterior)} del ${formatearFecha(comp.desde)} al ${formatearFecha(comp.hasta)}` : `${r.periodo.dias} días`}
-      />
-      <Indicador
-        icono={CalendarDays}
-        etiqueta="Promedio diario"
-        valor={numeroDecimal(r.promedio_diario)}
-        actual={r.promedio_diario}
-        anterior={comp && r.total_anterior !== null ? r.total_anterior / comp.dias : null}
-        aclaracion="alertas por día"
-      />
-      <Indicador
-        icono={IconoMapa}
-        etiqueta="Zona con más alertas"
-        valor={zonaLider && zonaLider.n > 0 ? zonaLider.zona : '—'}
-        actual={zonaLider?.n}
-        anterior={zonaLider?.n > 0 ? zonaLider.n_anterior : null}
-        aclaracion={zonaLider && zonaLider.n > 0 ? `${numero(zonaLider.n)} alertas · ${porcentaje(zonaLider.n, r.total)}` : ''}
-      />
-      <Indicador
-        icono={Clock}
-        etiqueta="Hora pico"
-        valor={r.picos.hora === null ? '—' : `${String(r.picos.hora).padStart(2, '0')} a ${String(r.picos.hora + 1).padStart(2, '0')} h`}
-        aclaracion={r.picos.hora === null ? '' : `${numero(r.por_hora[r.picos.hora].n)} alertas`}
-      />
-      <Indicador
-        icono={Sun}
-        etiqueta="Turno con más alertas"
-        valor={r.picos.turno ?? '—'}
-        aclaracion={r.picos.turno ? porcentaje(r.por_turno.find((t) => t.turno === r.picos.turno).n, r.total) + ' del total' : ''}
-      />
-      <Indicador
-        icono={CalendarDays}
-        etiqueta="Día con más alertas"
-        valor={r.picos.dow ? DIAS_LARGOS[r.picos.dow - 1][0].toUpperCase() + DIAS_LARGOS[r.picos.dow - 1].slice(1) : '—'}
-        aclaracion={r.picos.dow ? `${numero(r.por_dia_semana[r.picos.dow - 1].n)} alertas` : ''}
-      />
-    </div>
-  )
+  return <div className="indicadores">{KPIS_ALERTAS.map((k) => <Indicador key={k.id} {...k.props(r)} />)}</div>
 }
 
-function PorTipo({ r }) {
+export function PorTipo({ r }) {
   const partes = r.por_tipo.map((t) => ({ clave: t.tipo, etiqueta: t.tipo, n: t.n, ...apariencia(TIPOS_ALERTA, t.tipo) }))
   return (
     <Tarjeta
@@ -188,7 +218,7 @@ function PorTipo({ r }) {
   )
 }
 
-function PorCategoria({ r, elegidas }) {
+export function PorCategoria({ r, elegidas }) {
   // Con filtro de categoría se muestran solo las elegidas (el resto daría 0).
   const filas = r.por_categoria
     .filter((c) => !elegidas || elegidas.includes(c.categoria))
@@ -210,7 +240,7 @@ function PorCategoria({ r, elegidas }) {
   )
 }
 
-function Zonas({ r, zonas, activa, alActivar }) {
+export function Zonas({ r, zonas, activa, alActivar }) {
   const valores = Object.fromEntries(r.por_zona.map((z) => [z.zona, z.n]))
   return (
     <>
@@ -239,7 +269,7 @@ function Zonas({ r, zonas, activa, alActivar }) {
 }
 
 /** Alertas cada 1.000 vecinos registrados en cada zona (uso del sistema en proporción). */
-function VecinosPorZona({ r }) {
+export function VecinosPorZona({ r }) {
   const filas = r.vecinos_por_zona.filter((z) => z.vecinos > 0)
   return (
     <Tarjeta

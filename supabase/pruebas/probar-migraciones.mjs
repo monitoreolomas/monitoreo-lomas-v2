@@ -496,6 +496,38 @@ await como(U.encTarima, async () => {
   r.tarima === true && r.alertas === false ? ok("las preguntas comunes siguen con su propio límite") : mal(`chat común tras análisis: ${JSON.stringify(r)}`);
 });
 
+console.log("\nMi reporte: plantillas (0018):");
+const P1 = "11111111-1111-4111-8111-111111111111";
+const guardar = (plantilla, nombre, bloques, borrada = false) =>
+  db.query("insert into plantillas_reporte (plantilla, nombre, titulo, bloques, borrada) values ($1, $2, $3, $4, $5)", [plantilla, nombre, "Informe", JSON.stringify(bloques), borrada]);
+const mias = async () => (await db.query("select * from public.mis_plantillas()")).rows;
+await como(U.direccion, async () => {
+  await espera("dirección guarda una plantilla", () => guardar(P1, "Mensual Seguridad", ["alertas.total", "tarima.riesgo"]));
+  await espera("y la vuelve a guardar con cambios (versión nueva)", () => guardar(P1, "Mensual Seguridad", ["alertas.total", "alertas.zonas", "tarima.riesgo"]));
+  const v = await mias();
+  v.length === 1 && v[0].bloques.length === 3 ? ok("mis_plantillas devuelve solo la última versión") : mal(`plantillas: ${JSON.stringify(v)}`);
+  await espera("bloques que no son identificadores se rechazan", () => guardar(P1, "X", ["<script>"]), true, /check/);
+  await espera("bloques que no son una lista se rechazan", () => db.query(`insert into plantillas_reporte (plantilla, nombre, bloques) values ($1, 'X', '{"a":1}')`, [P1]), true, /check/);
+  await espera("sin nombre se rechaza", () => guardar(P1, "  ", []), true, /check/);
+  await espera("no se puede modificar una fila (solo agregar)", () => db.query("update plantillas_reporte set nombre='Z'"), true, /permission denied/);
+  await espera("no se puede borrar una fila", () => db.query("delete from plantillas_reporte"), true, /permission denied/);
+  await espera("no se puede guardar a nombre de otro", () => db.query("insert into plantillas_reporte (plantilla, autor, nombre) values (gen_random_uuid(), $1, 'Ajena')", [U.admin]), true, /row-level security/);
+});
+await como(U.admin, async () => {
+  (await mias()).length === 0 ? ok("el admin no ve las plantillas del director") : mal("el admin ve plantillas ajenas");
+  await espera("no puede agregar versiones a la plantilla de otro", () => guardar(P1, "Pisada", []), true, /row-level security/);
+});
+await como(U.opAlertas, async () => {
+  await espera("un operador (no ve reportes) no guarda plantillas", () => guardar("22222222-2222-4222-8222-222222222222", "Op", []), true, /row-level security/);
+});
+await como(null, async () => {
+  await espera("sin sesión no se leen plantillas", () => db.query("select * from public.mis_plantillas()"), true, /permission denied/);
+});
+await como(U.direccion, async () => {
+  await espera("borrar = agregar una versión borrada", () => guardar(P1, "Mensual Seguridad", [], true));
+  (await mias()).length === 0 ? ok("la plantilla borrada ya no aparece") : mal("la borrada sigue apareciendo");
+});
+
 console.log("\nAnulación (desde el panel, como administrador de la base):");
 await espera("anular sin motivo se rechaza", () => db.query("update alertas set anulada=true where id=$1", [idCargada]), true, /anulacion_con_motivo/);
 await espera("anular con motivo funciona", () => db.query("update alertas set anulada=true, motivo_anulacion='Duplicada', anulada_en=now() where id=$1", [idCargada]));

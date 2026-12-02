@@ -1,6 +1,6 @@
 // App de reportes: login → (cambio de contraseña si corresponde) → reportes según el rol.
 import { useEffect, useState } from 'react'
-import { BellRing, Cctv, ChevronRight, CircleExclamationPoint, Lock, Settings2, UserX } from "lucide-react"
+import { BellRing, Cctv, ChevronRight, CircleExclamationPoint, LayoutDashboard, Lock, Settings2, UserX } from "lucide-react"
 import { configuracionCompleta } from '@monitoreo/compartido/supabase.js'
 import { SesionProvider, useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { Login } from '@monitoreo/compartido/Login.jsx'
@@ -10,6 +10,7 @@ import { puede } from '@monitoreo/compartido/roles.js'
 import { ModuloAlertas } from './alertas/ModuloAlertas.jsx'
 import { ReporteTarima } from './tarima/ReporteTarima.jsx'
 import { Chat } from './chat/Chat.jsx'
+import { MiReporte } from './mi-reporte/MiReporte.jsx'
 
 const TITULO = 'Reportes'
 
@@ -31,6 +32,16 @@ const MODULOS = [
     icono: Cctv,
     color: 'var(--serie-ambulancia)',
     Componente: ReporteTarima,
+  },
+  {
+    id: 'mi-reporte',
+    permisos: ['verReporteAlertas', 'verReporteTarima'], // alcanza con ver uno de los dos
+    titulo: 'Mi reporte',
+    descripcion: 'Armá tu propio reporte con los indicadores y gráficos que necesites y descargalo en PDF.',
+    icono: LayoutDashboard,
+    color: 'var(--acento)',
+    sinChat: true,
+    Componente: MiReporte,
   },
 ]
 
@@ -79,8 +90,8 @@ function Contenido() {
   }
   if (perfil.debe_cambiar_clave) return <CambiarClave obligatorio />
 
-  const modulos = MODULOS.filter((m) => puede(perfil.rol, m.permiso))
-  if (!modulos.length) {
+  const modulos = MODULOS.filter((m) => (m.permisos ?? [m.permiso]).some((p) => puede(perfil.rol, p)))
+  if (!modulos.some((m) => !m.permisos)) {
     return (
       <Aviso titulo="Esta app no es para tu usuario" icono={Lock} conSalir>
         <p style={{ textAlign: 'center' }}>Tu usuario no ve reportes. Para cargar alertas o novedades, entrá a la app de carga.</p>
@@ -111,7 +122,7 @@ function Principal({ modulos }) {
 
   return (
     <>
-      <Encabezado titulo={elegido && modulos.length > 1 ? `Reporte de ${elegido.titulo.toLowerCase()}` : TITULO} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
+      <Encabezado titulo={elegido && modulos.length > 1 ? (elegido.permisos ? elegido.titulo : `Reporte de ${elegido.titulo.toLowerCase()}`) : TITULO} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
       <main className="contenido contenido-ancho">
         {elegido ? (
           <elegido.Componente sub={sub} ir={ir} />
@@ -138,7 +149,7 @@ function Principal({ modulos }) {
           </>
         )}
       </main>
-      {elegido && <Chat modulo={elegido.id} />}
+      {elegido && !elegido.sinChat && <Chat modulo={elegido.id} />}
     </>
   )
 }

@@ -77,7 +77,7 @@ export function ReporteVecinos() {
         <div className={`reporte-cuerpo ${cargando ? 'recargando' : ''}`}>
           <IndicadoresVecinos r={r} />
           <div className="reporte-grilla">
-            <Evolucion r={r} />
+            <EvolucionAltas r={r} />
             <ZonasVecinos r={r} zonas={catalogos?.zonas ?? []} />
             <div className="ancho-completo selector-perfil">
               <span className="sobretitulo">Perfil de</span>
@@ -99,37 +99,67 @@ export function ReporteVecinos() {
   )
 }
 
+/** Indicadores (los usan este reporte y "Mi reporte"). */
+export const KPIS_VECINOS = [
+  {
+    id: 'registrados',
+    titulo: 'Vecinos registrados',
+    props: (r) => {
+      const crecimiento = r.registrados.total - r.registrados_al_inicio
+      return {
+        principal: true,
+        etiqueta: `Registrados al ${formatearFecha(r.periodo.hasta)}`,
+        valor: numero(r.registrados.total),
+        aclaracion: `${crecimiento >= 0 ? '+' : '−'}${numero(Math.abs(crecimiento))} en el período · ${numero(r.inactivos)} cuentas inactivas aparte`,
+      }
+    },
+  },
+  {
+    id: 'altas',
+    titulo: 'Altas en el período',
+    props: (r) => ({
+      icono: UserPlus,
+      etiqueta: 'Altas en el período',
+      valor: numero(r.altas.total),
+      actual: r.altas.total,
+      anterior: r.altas_anterior,
+      subirEsBueno: true,
+      aclaracion: r.comparacion ? `vs. ${numero(r.altas_anterior)} del ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)}` : '',
+    }),
+  },
+  {
+    id: 'altas_dia',
+    titulo: 'Altas por día',
+    props: (r) => ({ icono: UserPlus, etiqueta: 'Altas por día', valor: numeroDecimal(r.altas.total / r.periodo.dias), aclaracion: 'promedio del período' }),
+  },
+  {
+    id: 'zona_altas',
+    titulo: 'Zona con más altas',
+    props: (r) => {
+      const z = r.altas.por_zona.find((x) => x.zona !== 'Sin zona' && x.n > 0)
+      return { icono: IconoMapa, etiqueta: 'Zona con más altas', valor: z?.zona ?? '—', aclaracion: z ? `${numero(z.n)} · ${porcentaje(z.n, r.altas.total)}` : '' }
+    },
+  },
+  {
+    id: 'dni',
+    titulo: 'Con DNI escaneado',
+    props: (r) => ({ icono: IdCard, etiqueta: 'Con DNI escaneado', valor: porcentaje(r.registrados.dni_escaneado, r.registrados.total), aclaracion: `de los registrados · ${numero(r.registrados.dni_escaneado)}` }),
+  },
+  {
+    id: 'android',
+    titulo: 'Usan Android',
+    props: (r) => {
+      const a = r.registrados.por_plataforma.find((p) => p.plataforma === 'Android')
+      return { icono: Smartphone, etiqueta: 'Usan Android', valor: porcentaje(a?.n ?? 0, r.registrados.total), aclaracion: `${numero(a?.n ?? 0)} vecinos` }
+    },
+  },
+]
+
 function IndicadoresVecinos({ r }) {
-  const reg = r.registrados
-  const lider = r.altas.por_zona.find((z) => z.zona !== 'Sin zona' && z.n > 0)
-  const android = reg.por_plataforma.find((p) => p.plataforma === 'Android')
-  const crecimiento = reg.total - r.registrados_al_inicio
-  return (
-    <div className="indicadores">
-      <Indicador
-        principal
-        etiqueta={`Registrados al ${formatearFecha(r.periodo.hasta)}`}
-        valor={numero(reg.total)}
-        aclaracion={`${crecimiento >= 0 ? '+' : '−'}${numero(Math.abs(crecimiento))} en el período · ${numero(r.inactivos)} cuentas inactivas aparte`}
-      />
-      <Indicador
-        icono={UserPlus}
-        etiqueta="Altas en el período"
-        valor={numero(r.altas.total)}
-        actual={r.altas.total}
-        anterior={r.altas_anterior}
-        subirEsBueno
-        aclaracion={r.comparacion ? `vs. ${numero(r.altas_anterior)} del ${formatearFecha(r.comparacion.desde)} al ${formatearFecha(r.comparacion.hasta)}` : ''}
-      />
-      <Indicador icono={UserPlus} etiqueta="Altas por día" valor={numeroDecimal(r.altas.total / r.periodo.dias)} aclaracion="promedio del período" />
-      <Indicador icono={IconoMapa} etiqueta="Zona con más altas" valor={lider?.zona ?? '—'} aclaracion={lider ? `${numero(lider.n)} · ${porcentaje(lider.n, r.altas.total)}` : ''} />
-      <Indicador icono={IdCard} etiqueta="Con DNI escaneado" valor={porcentaje(reg.dni_escaneado, reg.total)} aclaracion={`de los registrados · ${numero(reg.dni_escaneado)}`} />
-      <Indicador icono={Smartphone} etiqueta="Usan Android" valor={porcentaje(android?.n ?? 0, reg.total)} aclaracion={`${numero(android?.n ?? 0)} vecinos`} />
-    </div>
-  )
+  return <div className="indicadores">{KPIS_VECINOS.map((k) => <Indicador key={k.id} {...k.props(r)} />)}</div>
 }
 
-function Evolucion({ r }) {
+export function EvolucionAltas({ r }) {
   const porDia = r.evolucion.agrupado === 'dia'
   const datos = r.evolucion.puntos.map((p) => ({
     clave: p.clave,
@@ -150,7 +180,7 @@ function Evolucion({ r }) {
   )
 }
 
-function ZonasVecinos({ r, zonas }) {
+export function ZonasVecinos({ r, zonas }) {
   const [activa, setActiva] = useState(null)
   const altas = Object.fromEntries(r.altas.por_zona.map((z) => [z.zona, z.n]))
   return (
@@ -179,7 +209,7 @@ function ZonasVecinos({ r, zonas }) {
   )
 }
 
-function Edades({ p }) {
+export function Edades({ p }) {
   const conDato = p.por_edad.filter((e) => e.rango !== 'Sin dato')
   const sinDato = p.por_edad.find((e) => e.rango === 'Sin dato')
   return (
@@ -213,7 +243,7 @@ function Edades({ p }) {
   )
 }
 
-function PlataformaYSexo({ p }) {
+export function PlataformaYSexo({ p }) {
   const partes = (lista, campo, colores) => lista.map((x) => ({ clave: x[campo], etiqueta: x[campo], n: x.n, color: colores[x[campo]] }))
   return (
     <Tarjeta

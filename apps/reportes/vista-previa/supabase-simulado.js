@@ -135,9 +135,24 @@ const TABLAS = {
   cgm: zonasGeo.map(({ nombre, geojson }) => ({ nombre, geojson })),
 }
 
+// Plantillas de "Mi reporte" (como la tabla plantillas_reporte de la 0018: solo se agregan versiones).
+const PLANTILLAS = [
+  { id: 1, plantilla: "00000000-0000-4000-8000-000000000001", nombre: "Informe mensual para Seguridad", titulo: "Informe de seguridad", borrada: false,
+    bloques: ["alertas.total", "tarima.total", "tarima.riesgo", "sirenas.online", "alertas.zonas", "tarima.comisarias", "alertas.evolucion"], creado_en: new Date().toISOString() },
+]
+function misPlantillas() {
+  const ultimas = {}
+  for (const p of PLANTILLAS) ultimas[p.plantilla] = p
+  return Object.values(ultimas).filter((p) => !p.borrada).sort((a, b) => a.nombre.localeCompare(b.nombre))
+    .map(({ plantilla, nombre, titulo, bloques, creado_en }) => ({ plantilla, nombre, titulo, bloques, guardada: creado_en }))
+}
+
 function consulta(tabla) {
   const p = new Proxy({}, {
     get(_, prop) {
+      if (prop === "insert" && tabla === "plantillas_reporte") {
+        return (fila) => ({ then: (ok) => setTimeout(() => { PLANTILLAS.push({ borrada: false, ...fila, id: PLANTILLAS.length + 1, creado_en: new Date().toISOString() }); ok({ data: null, error: null }) }, 300) })
+      }
       // Los polígonos llegan después que el reporte (como puede pasar en la base real).
       if (prop === "then") return (ok) => setTimeout(() => ok({ data: TABLAS[tabla] ?? [], error: null }), tabla === "cgm" ? 1200 : 150)
       return () => p
@@ -316,7 +331,7 @@ export const configuracionCompleta = true
 export const supabase = {
   from: consulta,
   rpc: (nombre, params) => new Promise((ok) => setTimeout(() => ok({
-    data: nombre === 'reporte_vecinos' ? reporteVecinos(params) : nombre === 'reporte_sirenas' ? reporteSirenas() : nombre === 'reporte_tarima' ? reporteTarima(params) : reporte(params),
+    data: nombre === 'mis_plantillas' ? misPlantillas() : nombre === 'reporte_vecinos' ? reporteVecinos(params) : nombre === 'reporte_sirenas' ? reporteSirenas() : nombre === 'reporte_tarima' ? reporteTarima(params) : reporte(params),
     error: null,
   }), 400)),
   channel: canal,

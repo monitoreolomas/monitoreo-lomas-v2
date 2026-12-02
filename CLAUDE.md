@@ -157,6 +157,9 @@ publicada. El plan gratuito de Gemini no sirve hoy: Flash 503 (saturado), Pro 42
 los Flash Lite con `/diagnostico`; B) Gemini con facturación (recomendada para el análisis);
 C) Groq gratis. La red de la PC del usuario bloquea las APIs de IA: probar siempre desde Supabase.
 
+Hecho (02/12/2026): **Mi reporte** (pestaña para armar un reporte propio y guardarlo como plantilla;
+migración 0018, **pendiente de aplicar**; catálogo en `apps/reportes/src/mi-reporte/catalogo.jsx`).
+
 Hecho (01/12/2026): **publicadas en Cloudflare**: carga https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev y reportes https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev
 (subdominio de cuenta `monitoreolomasapp`). El panel creó Workers, no Pages: se publica con
 `apps/*/wrangler.jsonc` y deploy command `npx wrangler deploy --config apps/<app>/wrangler.jsonc`; `_headers` con

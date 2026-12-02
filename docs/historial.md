@@ -278,3 +278,28 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Por módulo: la app manda `modulo`; la función da solo esas herramientas y las instrucciones
   dicen que lo otro se consulta desde el otro módulo. En el inicio no hay chat; al cambiar de
   módulo la conversación se borra.
+
+## 19. Diagnóstico del chat, publicación y región (01–02/12/2026)
+
+- La red de la PC del usuario bloquea las APIs de IA (Gemini, Groq): las pruebas del chat se
+  hacen desde Supabase con `/diagnostico` (solo admin). Resultado: el plan gratuito de Gemini no
+  sirve hoy (Flash 503 saturado, Pro 429 sin cupo, 2.5 no disponible para cuentas nuevas). Chat en
+  pausa; opciones: Flash Lite, Gemini con facturación, Groq o Claude (pago, a aprobar).
+- Supabase está en East US (North Virginia): al crear el proyecto no había São Paulo. Se decidió
+  no mudarlo (no hay datos personales de vecinos; mudarlo es rehacer todo).
+- Publicación: el panel de Cloudflare creó Workers (no Pages). Se publica con
+  `apps/*/wrangler.jsonc`; `_headers` con CSP (solo Supabase), noindex y sin iframes.
+
+## 20. Mi reporte (02/12/2026)
+
+- Pedido del usuario: el director arma PDFs para otras áreas y no necesita todos los gráficos.
+  Opciones: pestaña propia con catálogo (elegida) o casillas dentro de cada reporte; plantillas
+  guardadas en la base (elegido) o en el navegador.
+- Los reportes se refactorizaron para exportar sus indicadores (`KPIS_*`, funciones que devuelven
+  las props de `<Indicador>`) y sus bloques; el catálogo (`mi-reporte/catalogo.jsx`) los reusa, sin
+  cálculos nuevos. 49 bloques: alertas, vecinos, sirenas (foto al generar) y Tarima.
+- Período único para todo el reporte y sin filtros (todo el municipio). Los indicadores llevan el
+  módulo delante ("Tarima · Hora pico").
+- Migración 0018: `plantillas_reporte` solo con select + insert (regla del proyecto): cada
+  guardado es una versión nueva y borrar es una versión `borrada`; `mis_plantillas()` da la
+  última. Cada uno ve solo las suyas; no se pueden agregar versiones a la plantilla de otro.

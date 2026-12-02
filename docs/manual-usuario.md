@@ -13,10 +13,11 @@ Municipio de Lomas de Zamora.
 6. [Vecinos registrados](#6-vecinos-registrados)
 7. [Sirenas en vivo](#7-sirenas-en-vivo)
 8. [Reporte de Tarima](#8-reporte-de-tarima)
-9. [Chat de datos](#9-chat-de-datos)
-10. [Cada cuánto se actualizan los datos](#10-cada-cuánto-se-actualizan-los-datos)
-11. [Glosario](#11-glosario)
-12. [Preguntas frecuentes](#12-preguntas-frecuentes)
+9. [Mi reporte](#9-mi-reporte)
+10. [Chat de datos](#10-chat-de-datos)
+11. [Cada cuánto se actualizan los datos](#11-cada-cuánto-se-actualizan-los-datos)
+12. [Glosario](#12-glosario)
+13. [Preguntas frecuentes](#13-preguntas-frecuentes)
 
 ---
 
@@ -305,7 +306,43 @@ Ejemplo: 3 novedades (un Robo, un Hurto y un Otros) dan (3 + 2 + 1) ÷ 3 = índi
 - **Comisaría × categoría**: tabla de calor con las 6 categorías con más novedades; muestra, por
   ejemplo, qué comisaría concentra los robos.
 
-## 9. Chat de datos
+## 9. Mi reporte
+
+**Objetivo**: armar un reporte propio con **solo los indicadores y gráficos que hacen falta** (por
+ejemplo, para mandarlo a otra área) y descargarlo en PDF. Lo puede usar cualquiera que vea reportes;
+cada uno ve los bloques de los módulos que tiene habilitados.
+
+### 9.1 Armar el reporte
+
+1. En la pantalla de inicio de la app de reportes, elegí **Mi reporte**.
+2. Tocá **Elegir indicadores y gráficos**. A la izquierda están todos los disponibles, agrupados por
+   módulo (Alertas, Vecinos registrados, Sirenas y Tarima). Tocá los que quieras sumar: quedan
+   marcados con un tilde. Tocarlos de nuevo los quita.
+3. A la derecha, en **En tu reporte**, está el orden. Con las flechas (subir / bajar) lo cambiás y con
+   la ✕ quitás un bloque. Los indicadores seguidos se muestran en una misma fila.
+4. Elegí el **período** (por defecto, el mes anterior). Todos los bloques se calculan con ese período,
+   para **todo el municipio** (sin filtros) y con la misma comparación que los reportes.
+5. Tocá **Descargar PDF**, igual que en los otros reportes. El PDF lleva el título que elijas, el
+   período y quién lo generó.
+
+Los indicadores llevan delante el módulo del que salen (por ejemplo, "Tarima · Hora pico"), para que
+no se confundan en el PDF. Las **sirenas** se muestran como estaban **en el momento de generar** el
+reporte (no dependen del período).
+
+### 9.2 Plantillas
+
+- **Guardar plantilla**: ponele un nombre (ej.: "Informe mensual para Seguridad") y, si querés, un
+  título distinto para el PDF.
+- La plantilla guarda **qué bloques y en qué orden, no los números**: cada vez que la abrís se calcula
+  con el período que elijas. Así, la misma plantilla sirve todos los meses.
+- Al entrar a Mi reporte se abre tu primera plantilla. Con el selector **Plantilla** pasás a otra o
+  empezás una **nueva**.
+- **Guardar cambios** actualiza la plantilla abierta; **Guardar como nueva** crea una copia (útil para
+  armar variantes); **Borrar** la saca de tu lista.
+- Las plantillas son **personales**: solo las ves vos, desde cualquier PC.
+- Si una plantilla tiene un bloque que ya no existe en la app, se omite y se avisa.
+
+## 10. Chat de datos
 
 > **En preparación**: esta función todavía no está habilitada.
 
@@ -319,7 +356,7 @@ Va a permitir hacer preguntas en palabras comunes sobre el reporte que tengas ab
 - No tiene datos de personas: solo totales y agrupaciones.
 - Tiene un límite de preguntas por hora y por día.
 
-## 10. Cada cuánto se actualizan los datos
+## 11. Cada cuánto se actualizan los datos
 
 | Dato | Actualización |
 |---|---|
@@ -329,7 +366,7 @@ Va a permitir hacer preguntas en palabras comunes sobre el reporte que tengas ab
 | Vecinos registrados | **Una vez por día**, a las 06:10 |
 | Feriados y asuetos | Los carga el administrador |
 
-## 11. Glosario
+## 12. Glosario
 
 | Término | Significado |
 |---|---|
@@ -346,8 +383,9 @@ Va a permitir hacer preguntas en palabras comunes sobre el reporte que tengas ab
 | **Vecino registrado** | Cuenta activa de la app de alertas |
 | **Alta** | Cuenta nueva de la app de alertas |
 | **Turno** | Franja horaria (mañana, tarde, noche) según el día |
+| **Plantilla** | Armado guardado de Mi reporte: qué indicadores y gráficos, y en qué orden |
 
-## 12. Preguntas frecuentes
+## 13. Preguntas frecuentes
 
 **Cargué una alerta y no la veo en el reporte.**
 El reporte se calcula cuando se abre o cuando cambiás un filtro. Recargá la página (F5). Verificá
@@ -369,6 +407,9 @@ Los reportes muestran totales y agrupaciones. Los datos personales de vecinos no
 
 **Me equivoqué al cargar.**
 No se puede editar desde la app: avisale al administrador para que la anule y volvé a cargarla bien.
+
+**Borré una plantilla de Mi reporte por error.**
+Avisale al administrador: puede recuperarla.
 
 **El PDF sale cortado o con colores raros.**
 En la ventana de impresión elegí "Guardar como PDF", orientación horizontal, y activá "Gráficos de
