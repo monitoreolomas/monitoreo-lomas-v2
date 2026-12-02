@@ -322,7 +322,9 @@ cada uno ve los bloques de los módulos que tiene habilitados.
    la ✕ quitás un bloque. Los indicadores seguidos se muestran en una misma fila.
 4. Elegí el **período** (por defecto, el mes anterior). Todos los bloques se calculan con ese período,
    para **todo el municipio** (sin filtros) y con la misma comparación que los reportes.
-5. Tocá **Descargar PDF**, igual que en los otros reportes. El PDF lleva el título que elijas, el
+5. Tocá **Vista previa** para ver en pantalla cómo va a salir el PDF (una hoja A4 apaisada, con el
+   logo, el título y el período). **Volver al armado** te devuelve a la edición.
+6. Tocá **Descargar PDF**, igual que en los otros reportes. El PDF lleva el título que elijas, el
    período y quién lo generó.
 
 Los indicadores llevan delante el módulo del que salen (por ejemplo, "Tarima · Hora pico"), para que

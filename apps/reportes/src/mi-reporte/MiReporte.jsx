@@ -4,7 +4,7 @@
 // Plantillas: tabla plantillas_reporte (migración 0018), solo se agregan versiones.
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, ChartNoAxesColumn, CircleCheck, CircleExclamationPoint, FilePlus2, Gauge, LayoutDashboard, LoaderCircle,
+  ArrowDown, ArrowLeft, ArrowUp, ChartNoAxesColumn, Eye, CircleCheck, CircleExclamationPoint, FilePlus2, Gauge, LayoutDashboard, LoaderCircle,
   PencilRuler, Plus, Save, Trash2, X,
 } from 'lucide-react'
 import { supabase } from '@monitoreo/compartido/supabase.js'
@@ -48,6 +48,7 @@ export function MiReporte() {
   const [borrador, setBorrador] = useState(VACIA)
   const [guardada, setGuardada] = useState(VACIA)
   const [editando, setEditando] = useState(true)
+  const [previa, setPrevia] = useState(false) // vista previa del PDF
   const [aviso, setAviso] = useState(null) // { tipo: 'ok' | 'error', texto }
   const [guardando, setGuardando] = useState(false)
   const [f, setF] = useState({ preset: 'mes_anterior', personalizado: { desde: '', hasta: '' } })
@@ -133,11 +134,25 @@ export function MiReporte() {
       <div className="titulo-pagina">
         <span className="insignia insignia-grande" style={{ '--c': 'var(--acento)' }}><LayoutDashboard size={26} /></span>
         <div>
-          <h1>Mi reporte</h1>
-          <p>Elegí los indicadores y gráficos que necesitás, guardalo como plantilla y descargalo en PDF.</p>
+          <h1>{previa ? 'Vista previa del PDF' : 'Mi reporte'}</h1>
+          <p>
+            {previa
+              ? 'Así va a salir el PDF (hoja A4 apaisada). La división en hojas la hace el navegador al descargarlo.'
+              : 'Elegí los indicadores y gráficos que necesitás, guardalo como plantilla y descargalo en PDF.'}
+          </p>
         </div>
-        {listo && bloques.length > 0 && <BotonPdf titulo={titulo} />}
+        <div className="mr-botones-titulo">
+          {previa ? (
+            <button type="button" className="boton boton-secundario" onClick={() => setPrevia(false)}><ArrowLeft size={17} /> Volver al armado</button>
+          ) : (
+            bloques.length > 0 && <button type="button" className="boton boton-secundario" onClick={() => setPrevia(true)} disabled={!listo}><Eye size={17} /> Vista previa</button>
+          )}
+          {listo && bloques.length > 0 && <BotonPdf titulo={titulo} />}
+        </div>
       </div>
+
+      {!previa && (
+        <>
 
       <section className="tarjeta mr-editor no-imprimir" aria-label="Armar el reporte">
         <div className="mr-cabecera">
@@ -210,6 +225,11 @@ export function MiReporte() {
         <p className="aviso aviso-alerta"><CircleExclamationPoint size={18} /> Elegí las dos fechas (la primera no puede ser posterior a la segunda).</p>
       )}
 
+        </>
+      )}
+
+      <div className={previa ? 'previa-marco' : undefined}>
+      <div className={previa ? 'hoja-previa' : undefined}>
       <EncabezadoImpresion
         titulo={titulo}
         detalle={[
@@ -248,6 +268,8 @@ export function MiReporte() {
           )}
         </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }

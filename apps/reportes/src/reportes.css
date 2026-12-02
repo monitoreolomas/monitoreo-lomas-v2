@@ -440,3 +440,47 @@
   .mr-grilla .ancho-tercio { grid-column: span 3; }
   .mr-grilla .ancho-dos-tercios { grid-column: span 6; }
 }
+
+/* ── Mi reporte: vista previa del PDF ─────────────────────────
+   Una hoja A4 apaisada en pantalla (297 mm a 96 dpi = 1123 px, con los 10 mm de margen del PDF),
+   con los mismos colores y anchos que @media print. Si cambia el PDF, cambiar también acá. */
+.mr-botones-titulo { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.previa-marco { overflow-x: auto; padding: 4px 0 24px; }
+.hoja-previa {
+  color-scheme: light;
+  --fondo: #ffffff; --superficie: #ffffff; --superficie-2: #f7f9fc; --superficie-3: #edf1f7;
+  --borde: #dfe4ec; --borde-fuerte: #cbd3df; --texto: #0f172a; --texto-2: #475569; --texto-3: #64748b;
+  --acento: #2563eb; --acento-suave: #eaf1ff;
+  --ok: #15803d; --ok-suave: #e7f6ec; --error: #dc2626; --error-suave: #fdecec;
+  --serie-sistema: #257de0; --serie-whatsapp: #00b894; --serie-botmarket: #f47230; --serie-sirena: #f2a600;
+  --serie-policia: #257de0; --serie-ambulancia: #00b894; --serie-bomberos: #ec4647; --serie-vg: #6a4ce2;
+  --serie-secuencial: #257de0; --grilla: #e7eaf0; --eje: #c2c8d2; --mezcla: 12%;
+  --sombra-1: none; --sombra-2: none; --sombra-3: none;
+  width: 1123px; min-height: 794px; margin: 0 auto; padding: 38px; box-sizing: border-box;
+  background: #fff; color: var(--texto); font-size: 12px;
+  border-radius: 4px; box-shadow: 0 2px 6px rgb(15 23 42 / 18%), 0 18px 40px rgb(15 23 42 / 16%);
+}
+.hoja-previa .solo-impresion { display: block; }
+.hoja-previa .encabezado-impresion { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--texto); }
+.hoja-previa .encabezado-impresion h1 { font-size: 20px; margin: 2px 0 4px; }
+.hoja-previa .encabezado-impresion .logo-impresion { height: 52px; align-self: center; }
+.hoja-previa .encabezado-impresion-textos { flex: 1; }
+.hoja-previa .encabezado-impresion p { margin: 0; color: var(--texto-2); }
+.hoja-previa .grafico-cabecera .boton { display: none; }
+.hoja-previa .tarjeta, .hoja-previa .indicador { box-shadow: none; }
+.hoja-previa .reporte-grilla { gap: 10px; }
+.hoja-previa .indicadores { gap: 10px; margin-bottom: 10px; }
+.hoja-previa .grafico { padding: 12px 14px; }
+.hoja-previa .tabla-datos { max-height: none; overflow: visible; }
+.hoja-previa .mr-indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hoja-previa .mr-grilla { margin-bottom: 10px; }
+.hoja-previa .ancho-completo { grid-column: span 6; }
+.hoja-previa .ancho-mitad, .hoja-previa .mr-grilla .ancho-tercio { grid-column: span 3; }
+.hoja-previa .mr-grilla .ancho-dos-tercios { grid-column: span 6; }
+.hoja-previa .cambios { grid-template-columns: 1fr 1fr; }
+.hoja-previa .dos-columnas { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.hoja-previa .barra-variacion { display: flex; }
+@media print {
+  .previa-marco { overflow: visible; padding: 0; }
+  .hoja-previa { width: auto; min-height: 0; padding: 0; border-radius: 0; box-shadow: none; }
+}
