@@ -29,9 +29,9 @@ const LOTE_ESCRITURA = 1000
 
 const CAMPOS_VECINOS = [
   '_id', 'datosPersonales.sexo', 'datosPersonales.fechaNacimiento', 'dniEscaneado',
-  'direccion.idLocalidad', 'direccion.localidad', 'appType', 'activo', 'fechaCreacion',
+  'direccion.idLocalidad', 'direccion.localidad', 'appType', 'activo', 'fechaCreacion', 'categoria',
 ].join(' ')
-const POPULATE_VECINOS = [{ path: 'direccion.localidad', select: 'nombre' }]
+const POPULATE_VECINOS = [{ path: 'direccion.localidad', select: 'nombre' }, { path: 'categoria.categoria', select: 'nombre' }]
 const POPULATE_SIRENAS = [{ path: 'localidad', select: 'nombre' }]
 
 // Si la API llegara a ignorar el select y mandar datos personales, se cancela todo.
@@ -89,6 +89,17 @@ export function tieneDatosPersonales(vecino) {
   return DATOS_PERSONALES.some((c) => dp[c] !== undefined) || vecino?.direccion?.direccion !== undefined
 }
 
+/**
+ * Categoría del vecino (migración 0019, decisión del usuario del 02/12/2026):
+ * "Violencia de género" si tiene VIOLENCIA DE GENERO o VG ALTO RIESGO; si no, "Normal" (sin
+ * categoría, NORMAL u otras). Las fechas de vigencia (desde/hasta) NO se usan: en Novit casi
+ * todas vencen en 2077 y no reflejan la situación real. Solo se guarda el grupo.
+ */
+export function categoriaVecino(c) {
+  const nombre = String(c?.categoria?.nombre ?? '').toUpperCase()
+  return /VIOLENCIA|\bVG\b/.test(nombre) ? 'Violencia de género' : 'Normal'
+}
+
 export function normalizarVecino(v, sincronizadoEn) {
   const anio = Number(String(v?.datosPersonales?.fechaNacimiento ?? '').slice(0, 4))
   const anioActual = new Date().getUTCFullYear()
@@ -104,6 +115,7 @@ export function normalizarVecino(v, sincronizadoEn) {
     plataforma: texto(v?.appType),
     activo: booleano(v?.activo),
     fecha_alta: fecha(v?.fechaCreacion),
+    categoria: categoriaVecino(v?.categoria),
     sincronizado_en: sincronizadoEn,
   }
 }

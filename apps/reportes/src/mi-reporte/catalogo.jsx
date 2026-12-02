@@ -10,7 +10,7 @@ import { BellRing, Cctv, Siren, Users } from 'lucide-react'
 import { CATEGORIAS_ALERTA, CATEGORIAS_TARIMA } from '@monitoreo/compartido/apariencia.js'
 import { DiaHora, Evolucion, LoQueCambio, Turnos } from '../secciones.jsx'
 import { KPIS_ALERTAS, PorCategoria, PorTipo, VecinosPorZona, Zonas as ZonasAlertas } from '../alertas/ReporteAlertas.jsx'
-import { Edades, EvolucionAltas, KPIS_VECINOS, PlataformaYSexo, ZonasVecinos } from '../alertas/ReporteVecinos.jsx'
+import { Edades, EvolucionAltas, KPIS_VECINOS, ParteDelPerfil, ZonasVecinos } from '../alertas/ReporteVecinos.jsx'
 import { KPIS_SIRENAS, ListaOffline, MapaSirenas, OfflinePorZona } from '../alertas/ReporteSirenas.jsx'
 import { Categorias, Comisarias, Cruce, KPIS_TARIMA, Zonas as ZonasTarima } from '../tarima/ReporteTarima.jsx'
 
@@ -56,9 +56,13 @@ export const CATALOGO = [
   seccion('vecinos', 'evolucion', 'Altas por día o por mes', 'Vecinos que se registraron', (r) => <EvolucionAltas r={r} />),
   seccion('vecinos', 'zonas', 'Vecinos por zona y mapa', 'Registrados por zona y altas del período', (r, x) => <ZonasVecinos r={r} zonas={x.zonas} />),
   seccion('vecinos', 'edad', 'Edad de los registrados', 'Por franjas, con el % de mujeres', (r) => <Edades p={r.registrados} />),
-  seccion('vecinos', 'perfil', 'Plataforma, sexo y DNI de los registrados', 'Android, iPhone, web; sexo declarado', (r) => <PlataformaYSexo p={r.registrados} />),
+  seccion('vecinos', 'plataforma', 'Plataforma de los registrados', 'Android, iPhone o web', (r) => <ParteDelPerfil p={r.registrados} parte="plataforma" />),
+  seccion('vecinos', 'sexo', 'Sexo de los registrados', 'Sexo declarado en la app', (r) => <ParteDelPerfil p={r.registrados} parte="sexo" />),
+  seccion('vecinos', 'categoria', 'Categoría de los registrados', 'Normal o violencia de género', (r) => <ParteDelPerfil p={r.registrados} parte="categoria" />),
   seccion('vecinos', 'edad_altas', 'Edad de las altas del período', 'Solo quienes se sumaron en el período', (r) => <Edades p={r.altas} />),
-  seccion('vecinos', 'perfil_altas', 'Plataforma, sexo y DNI de las altas', 'Solo quienes se sumaron en el período', (r) => <PlataformaYSexo p={r.altas} />),
+  seccion('vecinos', 'plataforma_altas', 'Plataforma de las altas', 'Solo quienes se sumaron en el período', (r) => <ParteDelPerfil p={r.altas} parte="plataforma" deAltas />),
+  seccion('vecinos', 'sexo_altas', 'Sexo de las altas', 'Solo quienes se sumaron en el período', (r) => <ParteDelPerfil p={r.altas} parte="sexo" deAltas />),
+  seccion('vecinos', 'categoria_altas', 'Categoría de las altas', 'Solo quienes se sumaron en el período', (r) => <ParteDelPerfil p={r.altas} parte="categoria" deAltas />),
 
   ...kpis('sirenas', KPIS_SIRENAS),
   seccion('sirenas', 'mapa', 'Mapa de sirenas', 'Online y offline al momento de generar', (d, x) => <MapaSirenas sirenas={d.r.sirenas} resumen={d.resumen} zonas={x.zonas} />),
@@ -77,3 +81,11 @@ export const CATALOGO = [
 ]
 
 export const BLOQUE = Object.fromEntries(CATALOGO.map((b) => [b.id, b]))
+
+// Bloques que se dividieron: una plantilla vieja que tenga el de la izquierda se abre con los
+// de la derecha (el 02/12/2026 "plataforma, sexo y DNI" pasó a tres bloques separados).
+const REEMPLAZOS = {
+  'vecinos.perfil': ['vecinos.plataforma', 'vecinos.sexo', 'vecinos.categoria'],
+  'vecinos.perfil_altas': ['vecinos.plataforma_altas', 'vecinos.sexo_altas', 'vecinos.categoria_altas'],
+}
+export const actualizarBloques = (ids) => [...new Set(ids.flatMap((id) => REEMPLAZOS[id] ?? [id]))]

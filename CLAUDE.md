@@ -81,7 +81,8 @@ Primera versión: solo existen dos usuarios, el del director (`direccion`) y el 
   **La paginación de Novit empieza en `page=0`** (el sistema viejo arrancaba en 1 y perdía la
   primera página: ese era el "bug" que obligaba a pedir por `appType`). Páginas de 2000 y
   parámetro `select` para que **solo viajen** año de nacimiento, sexo, localidad, DNI escaneado,
-  plataforma, activo y alta; si la API manda datos personales, la función cancela.
+  plataforma, activo, alta y categoría (solo el grupo: Normal o Violencia de género = VIOLENCIA DE
+  GENERO + VG ALTO RIESGO, sin mirar vencimientos; migración 0019); si la API manda datos personales, la función cancela.
   Sexo: `true` = Masculino (como el sistema viejo; sin verificar).
 - **Sirenas** (1.040): cada 2 minutos, un solo pedido. Se escriben solo las que cambiaron
   (Realtime). La base registra sola el historial online/offline con la hora de Novit (0008).

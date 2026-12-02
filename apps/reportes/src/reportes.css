@@ -484,3 +484,9 @@
   .previa-marco { overflow: visible; padding: 0; }
   .hoja-previa { width: auto; min-height: 0; padding: 0; border-radius: 0; box-shadow: none; }
 }
+
+/* Catálogo de Mi reporte: indicadores y gráficos juntos, separados por módulo */
+.mr-seccion-tipo + .mr-seccion-tipo { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--borde); }
+.mr-grupo { padding-left: 12px; border-left: 3px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.mr-fuente-titulo { display: flex; align-items: center; gap: 7px; margin: 0 0 7px; font-size: 0.84rem; font-weight: 650; color: var(--texto-2); }
+.insignia-mini { width: 22px; height: 22px; border-radius: 7px; }

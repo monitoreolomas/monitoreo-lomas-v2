@@ -303,3 +303,18 @@ la planilla, cálculo de turno/franja/riesgo, polígonos de las zonas, herramien
 - Migración 0018: `plantillas_reporte` solo con select + insert (regla del proyecto): cada
   guardado es una versión nueva y borrar es una versión `borrada`; `mis_plantillas()` da la
   última. Cada uno ve solo las suyas; no se pueden agregar versiones a la plantilla de otro.
+
+## 21. Categoría de vecinos (02/12/2026)
+
+- Pedido del usuario: sumar la categoría al gráfico de plataforma y sexo, y en Mi reporte poder
+  elegir plataforma, sexo y categoría por separado; en el catálogo, todos los indicadores juntos
+  y todos los gráficos juntos (separados por módulo).
+- Novit: campo `categoria` (`categoria.categoria.nombre`, con `desde`/`hasta`). Sondeo
+  (`scripts/sondeo-novit/sondear-categorias.mjs`, solo conteos): 37.762 sin categoría,
+  3.200 VIOLENCIA DE GENERO, 828 VG ALTO RIESGO, 49 NORMAL, 1 Sirena Externos.
+- Decisiones del usuario: Normal = sin categoría + NORMAL + otras; Violencia de género =
+  VIOLENCIA DE GENERO + VG ALTO RIESGO; **no usar los vencimientos** (casi todos dicen 2077).
+- Se guarda solo el grupo (columna `vecinos.categoria`, migración 0019), nunca el nombre original
+  ni las fechas. Colores: verde (Normal) y violeta (el de Violencia de Género), par validado.
+- Mi reporte: los bloques "perfil" se dividieron en plataforma / sexo / categoría; las plantillas
+  viejas se abren con los tres (`actualizarBloques` en el catálogo).

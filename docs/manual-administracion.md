@@ -568,6 +568,7 @@ Todas verifican el rol de quien consulta. Con el histórico completo responden e
 | 0016 | Chat: límite de uso |
 | 0017 | Chat: modo análisis con límite propio |
 | 0018 | Mi reporte: plantillas por usuario |
+| 0019 | Vecinos: categoría (Normal / Violencia de género) |
 
 ## 16. Seguridad y privacidad
 

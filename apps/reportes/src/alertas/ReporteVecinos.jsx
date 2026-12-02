@@ -3,7 +3,7 @@
 // (zona, edad, sexo, plataforma, DNI) de todos los registrados o solo de las altas.
 // Los datos de Novit se actualizan una vez por día (tarea automática de las 06:10).
 import { useMemo, useState } from 'react'
-import { ChartNoAxesColumn, CircleExclamationPoint, IdCard, LoaderCircle, Map as IconoMapa, Smartphone, UserPlus, Users } from 'lucide-react'
+import { ChartNoAxesColumn, CircleExclamationPoint, HandHeart, IdCard, LoaderCircle, Map as IconoMapa, Smartphone, UserPlus, Users } from 'lucide-react'
 import { calcularPeriodo } from '@monitoreo/compartido/periodos.js'
 import { diaDeLaSemana, formatearFecha } from '@monitoreo/compartido/fechas.js'
 import { diaMes, fechaHoraAR, mesAnio, numero, numeroDecimal, porcentaje } from '@monitoreo/compartido/formatos.js'
@@ -20,6 +20,8 @@ import { BotonPdf, EncabezadoImpresion } from '../impresion.jsx'
 // Plataforma y sexo: los tres primeros colores de la paleta validada.
 const COLORES_PLATAFORMA = { Android: 'var(--serie-whatsapp)', iPhone: 'var(--serie-sistema)', Web: 'var(--serie-botmarket)', 'Sin dato': 'var(--borde-fuerte)' }
 const COLORES_SEXO = { Femenino: 'var(--serie-botmarket)', Masculino: 'var(--serie-sistema)', 'Sin dato': 'var(--borde-fuerte)' }
+// Categoría: verde y violeta (el violeta es el de Violencia de Género en alertas). Par validado.
+const COLORES_CATEGORIA = { Normal: 'var(--serie-whatsapp)', 'Violencia de género': 'var(--serie-vg)', 'Sin dato': 'var(--borde-fuerte)' }
 
 export function ReporteVecinos() {
   const { catalogos } = useCatalogosReporte()
@@ -91,7 +93,7 @@ export function ReporteVecinos() {
               </div>
             </div>
             <Edades p={r[perfilDe]} />
-            <PlataformaYSexo p={r[perfilDe]} />
+            <PerfilVecinos p={r[perfilDe]} />
           </div>
         </div>
       )}
@@ -243,33 +245,75 @@ export function Edades({ p }) {
   )
 }
 
-export function PlataformaYSexo({ p }) {
-  const partes = (lista, campo, colores) => lista.map((x) => ({ clave: x[campo], etiqueta: x[campo], n: x.n, color: colores[x[campo]] }))
+/**
+ * Partes del perfil que se muestran como barra dividida. "Mi reporte" puede elegir cada una
+ * por separado; en el reporte van juntas en una tarjeta.
+ */
+export const PARTES_PERFIL = {
+  plataforma: { titulo: 'Plataforma', subtitulo: 'Desde qué dispositivo usan la app', icono: Smartphone, lista: (p) => p.por_plataforma, campo: 'plataforma', colores: COLORES_PLATAFORMA },
+  sexo: { titulo: 'Sexo', subtitulo: 'Sexo declarado en la app', icono: Users, lista: (p) => p.por_sexo, campo: 'sexo', colores: COLORES_SEXO },
+  categoria: {
+    titulo: 'Categoría',
+    subtitulo: 'Según Novit · Violencia de género incluye VG alto riesgo',
+    icono: HandHeart,
+    // "Sin dato" solo aparece si hay vecinos sin categoría (antes de la primera sincronización).
+    lista: (p) => (p.por_categoria ?? []).filter((x) => x.categoria !== 'Sin dato' || x.n > 0),
+    campo: 'categoria',
+    colores: COLORES_CATEGORIA,
+  },
+}
+const partesDe = (p, parte) => {
+  const d = PARTES_PERFIL[parte]
+  return d.lista(p).map((x) => ({ clave: x[d.campo], etiqueta: x[d.campo], n: x.n, color: d.colores[x[d.campo]] }))
+}
+const filasDe = (p, parte, conPrefijo) =>
+  PARTES_PERFIL[parte].lista(p).map((x) => [conPrefijo ? `${PARTES_PERFIL[parte].titulo}: ${x[PARTES_PERFIL[parte].campo]}` : x[PARTES_PERFIL[parte].campo], numero(x.n), porcentaje(x.n, p.total)])
+
+/** Plataforma, sexo y categoría juntas (la tarjeta del reporte de vecinos). */
+export function PerfilVecinos({ p }) {
   return (
     <Tarjeta
-      titulo="Plataforma, sexo y DNI"
-      subtitulo={`Desde qué dispositivo usan la app y sexo declarado · ${porcentaje(p.dni_escaneado, p.total)} con DNI escaneado`}
+      titulo="Plataforma, sexo y categoría"
+      subtitulo={`Desde qué dispositivo usan la app, sexo declarado y categoría en Novit · ${porcentaje(p.dni_escaneado, p.total)} con DNI escaneado`}
       icono={Smartphone}
       ancho="mitad"
       tabla={{
         columnas: ['', 'Vecinos', '% del total'],
         filas: [
-          ...p.por_plataforma.map((x) => [`Plataforma: ${x.plataforma}`, numero(x.n), porcentaje(x.n, p.total)]),
-          ...p.por_sexo.map((x) => [`Sexo: ${x.sexo}`, numero(x.n), porcentaje(x.n, p.total)]),
+          ...filasDe(p, 'plataforma', true),
+          ...filasDe(p, 'sexo', true),
+          ...filasDe(p, 'categoria', true),
           ['Con DNI escaneado', numero(p.dni_escaneado), porcentaje(p.dni_escaneado, p.total)],
         ],
       }}
     >
       {p.total ? (
-        <>
-          <h3 className="subtitulo-grafico" style={{ marginTop: 0 }}>Plataforma</h3>
-          <Segmentado partes={partes(p.por_plataforma, 'plataforma', COLORES_PLATAFORMA)} />
-          <h3 className="subtitulo-grafico">Sexo</h3>
-          <Segmentado partes={partes(p.por_sexo, 'sexo', COLORES_SEXO)} />
-        </>
+        Object.keys(PARTES_PERFIL).map((parte, i) => (
+          <div key={parte}>
+            <h3 className="subtitulo-grafico" style={i === 0 ? { marginTop: 0 } : undefined}>{PARTES_PERFIL[parte].titulo}</h3>
+            {partesDe(p, parte).length ? <Segmentado partes={partesDe(p, parte)} /> : <SinDatos texto="Todavía sin dato (se completa con la próxima sincronización)." />}
+          </div>
+        ))
       ) : (
         <SinDatos texto="Sin vecinos en este grupo." />
       )}
+    </Tarjeta>
+  )
+}
+
+/** Una sola parte del perfil (para "Mi reporte"). `deAltas`: el perfil es el de las altas del período. */
+export function ParteDelPerfil({ p, parte, deAltas = false }) {
+  const d = PARTES_PERFIL[parte]
+  const partes = partesDe(p, parte)
+  return (
+    <Tarjeta
+      titulo={`${d.titulo}${deAltas ? ' de las altas' : ' de los vecinos'}`}
+      subtitulo={`${d.subtitulo}${deAltas ? ' · solo quienes se registraron en el período' : ''}`}
+      icono={d.icono}
+      ancho="mitad"
+      tabla={{ columnas: [d.titulo, 'Vecinos', '% del total'], filas: filasDe(p, parte, false) }}
+    >
+      {!p.total ? <SinDatos texto="Sin vecinos en este grupo." /> : partes.length ? <Segmentado partes={partes} /> : <SinDatos texto="Todavía sin dato (se completa con la próxima sincronización)." />}
     </Tarjeta>
   )
 }

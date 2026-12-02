@@ -225,7 +225,9 @@ fecha y hora de la última actualización.
   mes pasado).
 - **Edad**: por franjas, **aproximada** a partir del año de nacimiento; al costado, el % de mujeres
   de cada franja.
-- **Plataforma, sexo y DNI**: Android, iPhone, web; sexo declarado en la app.
+- **Plataforma, sexo y categoría**: Android, iPhone o web; sexo declarado en la app; y la **categoría**
+  que tiene el vecino en Novit: **Normal** o **Violencia de género** (incluye "VG alto riesgo").
+  La categoría es la que figura hoy en Novit, sin tener en cuenta fechas de vencimiento.
 
 > **Límite a tener en cuenta**: Novit solo informa si una cuenta está activa **hoy**. Para un período
 > viejo, "registrados" son las cuentas que se habían dado de alta para esa fecha **y siguen activas hoy**.
@@ -316,8 +318,10 @@ cada uno ve los bloques de los módulos que tiene habilitados.
 
 1. En la pantalla de inicio de la app de reportes, elegí **Mi reporte**.
 2. Tocá **Elegir indicadores y gráficos**. A la izquierda están todos los disponibles, agrupados por
+   tipo: primero todos los **indicadores** y después todos los **gráficos**, cada uno separado por
    módulo (Alertas, Vecinos registrados, Sirenas y Tarima). Tocá los que quieras sumar: quedan
-   marcados con un tilde. Tocarlos de nuevo los quita.
+   marcados con un tilde. Tocarlos de nuevo los quita. En vecinos, la plataforma, el sexo y la
+   categoría se pueden elegir por separado.
 3. A la derecha, en **En tu reporte**, está el orden. Con las flechas (subir / bajar) lo cambiás y con
    la ✕ quitás un bloque. Los indicadores seguidos se muestran en una misma fila.
 4. Elegí el **período** (por defecto, el mes anterior). Todos los bloques se calculan con ese período,

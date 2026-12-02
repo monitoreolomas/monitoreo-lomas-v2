@@ -20,7 +20,7 @@ import { SinDatos } from '../graficos/base.jsx'
 import { Indicador } from '../graficos/Indicador.jsx'
 import { BotonPdf, EncabezadoImpresion } from '../impresion.jsx'
 import { resumirSirenas } from '../alertas/ReporteSirenas.jsx'
-import { BLOQUE, CATALOGO, FUENTES, parametrosDe } from './catalogo.jsx'
+import { BLOQUE, CATALOGO, FUENTES, actualizarBloques, parametrosDe } from './catalogo.jsx'
 
 const VACIA = { plantilla: null, nombre: '', titulo: '', bloques: [] }
 const mismoContenido = (a, b) => a.nombre === b.nombre && a.titulo === b.titulo && JSON.stringify(a.bloques) === JSON.stringify(b.bloques)
@@ -63,7 +63,7 @@ export function MiReporte() {
   }, [plantillas.lista]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function abrir(p) {
-    const contenido = p ? { plantilla: p.plantilla, nombre: p.nombre, titulo: p.titulo ?? '', bloques: p.bloques } : VACIA
+    const contenido = p ? { plantilla: p.plantilla, nombre: p.nombre, titulo: p.titulo ?? '', bloques: actualizarBloques(p.bloques) } : VACIA
     setBorrador(contenido)
     setGuardada(contenido)
     setAviso(null)
@@ -286,21 +286,26 @@ function agrupar(ids) {
   return grupos
 }
 
+// Primero todos los indicadores y después todos los gráficos; dentro de cada uno, por módulo
+// (con su ícono y color) para distinguir de dónde sale cada bloque.
 function Catalogo({ fuentes, elegidos, alAlternar }) {
   return (
     <div className="mr-catalogo">
-      <h3 className="mr-titulo-columna">Disponibles</h3>
-      {fuentes.map((fuente) => {
-        const F = FUENTES[fuente]
-        const deFuente = CATALOGO.filter((b) => b.fuente === fuente)
-        return (
-          <div key={fuente} className="mr-fuente">
-            <h4><span className="insignia insignia-chica" style={{ '--c': F.color }}><F.icono size={15} /></span> {F.titulo}</h4>
-            {['indicador', 'grafico'].map((tipo) => (
-              <div key={tipo} className="mr-grupo">
-                <span className="sobretitulo">{tipo === 'indicador' ? 'Indicadores' : 'Gráficos'}</span>
-                <div className={tipo === 'indicador' ? 'mr-chips' : 'mr-lista'}>
-                  {deFuente.filter((b) => b.tipo === tipo).map((b) => {
+      {[
+        { tipo: 'indicador', titulo: 'Indicadores', icono: Gauge, clase: 'mr-chips' },
+        { tipo: 'grafico', titulo: 'Gráficos', icono: ChartNoAxesColumn, clase: 'mr-lista' },
+      ].map((t) => (
+        <section key={t.tipo} className="mr-seccion-tipo" aria-label={t.titulo}>
+          <h3 className="mr-titulo-columna"><t.icono size={17} /> {t.titulo}</h3>
+          {fuentes.map((fuente) => {
+            const F = FUENTES[fuente]
+            const lista = CATALOGO.filter((b) => b.fuente === fuente && b.tipo === t.tipo)
+            if (!lista.length) return null
+            return (
+              <div key={fuente} className="mr-grupo" style={{ '--c': F.color }}>
+                <h4 className="mr-fuente-titulo"><span className="insignia insignia-mini" style={{ '--c': F.color }}><F.icono size={13} /></span> {F.titulo}</h4>
+                <div className={t.clase}>
+                  {lista.map((b) => {
                     const elegido = elegidos.includes(b.id)
                     return (
                       <button key={b.id} type="button" className={`mr-opcion ${elegido ? 'elegida' : ''}`} aria-pressed={elegido} onClick={() => alAlternar(b.id)} title={b.detalle ?? b.titulo}>
@@ -314,10 +319,10 @@ function Catalogo({ fuentes, elegidos, alAlternar }) {
                   })}
                 </div>
               </div>
-            ))}
-          </div>
-        )
-      })}
+            )
+          })}
+        </section>
+      ))}
     </div>
   )
 }

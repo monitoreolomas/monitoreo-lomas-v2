@@ -181,6 +181,7 @@ function reporteVecinos({ p_desde, p_hasta, p_zonas, p_comp_desde }) {
       total, dni_escaneado: parte(tono), por_zona: porZona,
       por_plataforma: [['Android', 0.83], ['iPhone', 0.12], ['Web', 0.001], ['Sin dato', 0.049]].map(([plataforma, f]) => ({ plataforma, n: parte(f) })),
       por_sexo: [['Femenino', 0.66], ['Masculino', 0.33], ['Sin dato', 0.01]].map(([sexo, f]) => ({ sexo, n: parte(f) })),
+      por_categoria: [['Normal', 0.907], ['Violencia de género', 0.093], ['Sin dato', 0]].map(([categoria, f]) => ({ categoria, n: parte(f) })),
       por_edad: edades.map(([rango, f]) => ({ rango, n: parte(f), femenino: parte(f * 0.66), masculino: parte(f * 0.33) })),
     }
   }

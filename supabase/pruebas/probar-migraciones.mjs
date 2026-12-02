@@ -385,7 +385,10 @@ await como(null, async () => {
 console.log("\nReportes de vecinos y sirenas (0013):");
 await db.exec(`update vecinos set anio_nacimiento = 1985, dni_escaneado = true, plataforma = 'android', fecha_alta = now() where novit_id = 'v2';
   update vecinos set anio_nacimiento = 1950, plataforma = 'ios', fecha_alta = '2025-06-10 12:00+00' where novit_id = 'v3';
-  update vecinos set activo = false where novit_id = 'v6';`);
+  update vecinos set activo = false where novit_id = 'v6';
+  update vecinos set categoria = 'Violencia de género' where novit_id = 'v2';
+  update vecinos set categoria = 'Normal' where novit_id = 'v3';`);
+await espera("0019: una categoría que no es Normal ni Violencia de género se rechaza", () => db.query("update vecinos set categoria = 'VG ALTO RIESGO' where novit_id = 'v4'"), true, /check/);
 const esperado = (await db.query(`select count(*) filter (where activo) as activos, count(*) filter (where not activo) as inactivos,
   count(*) filter (where activo and dni_escaneado) as dni from vecinos`)).rows[0];
 const sirenasActivas = await n("select count(*) n from sirenas where activa");
@@ -406,6 +409,7 @@ await como(U.encAlertas, async () => {
     "registrados al inicio = total menos el alta de hoy": v.registrados_al_inicio === reg.total - 1,
     "evolución por día, un punto por día": v.evolucion.agrupado === "dia" && v.evolucion.puntos.length === v.periodo.dias,
     "plataformas en orden fijo": reg.por_plataforma.map((p) => p.plataforma).join(",") === "Android,iPhone,Web,Sin dato",
+    "0019: categoría (1 VG, 1 Normal, el resto Sin dato) y suma el total": reg.por_categoria.map((c) => c.categoria).join(",") === "Normal,Violencia de género,Sin dato" && reg.por_categoria[1].n === 1 && reg.por_categoria[0].n === 1 && suma(reg.por_categoria) === reg.total && v.altas.por_categoria[1].n === 1,
   };
   const fallidos = Object.entries(chequeos).filter(([, x]) => !x).map(([k]) => k);
   fallidos.length ? mal(`reporte de vecinos: ${fallidos.join("; ")} → ${JSON.stringify(v).slice(0, 400)}`) : ok(`reporte de vecinos con período: ${Object.keys(chequeos).length} chequeos`);
