@@ -9,8 +9,13 @@
   "scripts": {
     "carga": "npm run dev -w apps/carga",
     "build:carga": "npm run build -w apps/carga",
+
     "reportes": "npm run dev -w apps/reportes",
     "build:reportes": "npm run build -w apps/reportes",
+
+    "portal": "npm run dev -w apps/portal",
+    "build:portal": "npm run build -w apps/portal",
+
     "probar": "node --test packages/compartido/pruebas/"
   }
 }
