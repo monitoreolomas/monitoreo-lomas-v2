@@ -14,7 +14,7 @@ import { MiReporte } from './mi-reporte/MiReporte.jsx'
 
 const TITULO = 'Reportes'
 
-const MODULOS = [
+export const MODULOS = [
   {
     id: 'alertas',
     permiso: 'verReporteAlertas',
@@ -101,19 +101,24 @@ function Contenido() {
   return <Principal modulos={modulos} />
 }
 
-function useRuta() {
-  const leer = () => window.location.hash.replace(/^#\/?/, '')
+// "prefijo" lo usa el portal (#/carga/..., #/reportes/...). En la app sola queda vacío.
+function useRuta(prefijo) {
+  const leer = () => {
+    const ruta = window.location.hash.replace(/^#\/?/, '')
+    if (!prefijo) return ruta
+    return ruta === prefijo ? '' : ruta.replace(`${prefijo}/`, '')
+  }
   const [ruta, setRuta] = useState(leer)
   useEffect(() => {
     const alCambiar = () => setRuta(leer())
     window.addEventListener('hashchange', alCambiar)
     return () => window.removeEventListener('hashchange', alCambiar)
   }, [])
-  return [ruta, (destino) => { window.location.hash = destino ? `/${destino}` : '' }]
+  return [ruta, (destino) => { window.location.hash = `/${[prefijo, destino].filter(Boolean).join('/')}` }]
 }
 
-function Principal({ modulos }) {
-  const [ruta, ir] = useRuta()
+export function Principal({ prefijo = '', alVolverAlMenu, modulos }) {
+  const [ruta, ir] = useRuta(prefijo)
   const { perfil } = useSesion()
   const [base, sub] = ruta.split('/')
   const elegido = modulos.find((m) => m.id === base) ?? (modulos.length === 1 ? modulos[0] : null)
@@ -122,7 +127,7 @@ function Principal({ modulos }) {
 
   return (
     <>
-      <Encabezado titulo={elegido && modulos.length > 1 ? (elegido.permisos ? elegido.titulo : `Reporte de ${elegido.titulo.toLowerCase()}`) : TITULO} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
+      <Encabezado titulo={elegido && modulos.length > 1 ? (elegido.permisos ? elegido.titulo : `Reporte de ${elegido.titulo.toLowerCase()}`) : TITULO} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} alVolverAlMenu={alVolverAlMenu} />
       <main className="contenido contenido-ancho">
         {elegido ? (
           <elegido.Componente sub={sub} ir={ir} />

@@ -1,5 +1,5 @@
 // Pantallas y piezas simples que usan las dos apps.
-import { KeyRound, LoaderCircle, LogOut } from 'lucide-react'
+import { KeyRound, LayoutGrid, LoaderCircle, LogOut } from 'lucide-react'
 import logoLomas from './logo-lomas.png'
 import { useSesion } from './sesion.jsx'
 import { NOMBRES_DE_ROL } from './roles.js'
@@ -57,7 +57,7 @@ const iniciales = (nombre = '') =>
   nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?'
 
 /** Barra superior con el nombre de la app, el usuario y los accesos. */
-export function Encabezado({ titulo, alIrAlInicio, alCambiarClave }) {
+export function Encabezado({ titulo, alIrAlInicio, alCambiarClave, alVolverAlMenu }) {
   const { perfil, salir } = useSesion()
   return (
     <header className="encabezado">
@@ -68,6 +68,11 @@ export function Encabezado({ titulo, alIrAlInicio, alCambiarClave }) {
           <strong>{perfil?.nombre}</strong>
           <small>{NOMBRES_DE_ROL[perfil?.rol] ?? ''}</small>
         </span>
+        {alVolverAlMenu && (
+          <button type="button" className="boton-encabezado" onClick={alVolverAlMenu} title="Volver al menú">
+            <LayoutGrid size={16} /> <span>Menú</span>
+          </button>
+        )}
         <button type="button" className="boton-encabezado" onClick={alCambiarClave} title="Cambiar contraseña">
           <KeyRound size={16} /> <span>Contraseña</span>
         </button>

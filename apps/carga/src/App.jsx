@@ -13,7 +13,7 @@ import { ModuloTarima } from './tarima/ModuloTarima.jsx'
 
 const TITULO = 'Carga de novedades'
 
-const MODULOS = [
+export const MODULOS = [
   {
     id: 'alertas',
     permiso: 'cargarAlertas',
@@ -92,8 +92,13 @@ function Contenido() {
 
 // Navegación mínima con el # de la dirección (#/alertas, #/tarima, #/clave):
 // así el botón "atrás" del navegador y recargar la página funcionan.
-function useRuta() {
-  const leer = () => window.location.hash.replace(/^#\/?/, '')
+// "prefijo" lo usa el portal (#/carga/..., #/reportes/...). En la app sola queda vacío.
+function useRuta(prefijo) {
+  const leer = () => {
+    const ruta = window.location.hash.replace(/^#\/?/, '')
+    if (!prefijo) return ruta
+    return ruta === prefijo ? '' : ruta.replace(`${prefijo}/`, '')
+  }
   const [ruta, setRuta] = useState(leer)
   useEffect(() => {
     const alCambiar = () => setRuta(leer())
@@ -101,13 +106,13 @@ function useRuta() {
     return () => window.removeEventListener('hashchange', alCambiar)
   }, [])
   const ir = (destino) => {
-    window.location.hash = destino ? `/${destino}` : ''
+    window.location.hash = `/${[prefijo, destino].filter(Boolean).join('/')}`
   }
   return [ruta, ir]
 }
 
-function Principal({ modulos }) {
-  const [ruta, ir] = useRuta()
+export function Principal({ prefijo = '', alVolverAlMenu, modulos }) {
+  const [ruta, ir] = useRuta(prefijo)
   const { catalogos, error } = useCatalogos()
   const { perfil } = useSesion()
 
@@ -155,7 +160,7 @@ function Principal({ modulos }) {
   const titulo = elegido && modulos.length > 1 ? elegido.titulo : TITULO
   return (
     <>
-      <Encabezado titulo={titulo} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
+      <Encabezado titulo={titulo} alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} alVolverAlMenu={alVolverAlMenu} />
       <main className="contenido">{cuerpo}</main>
     </>
   )

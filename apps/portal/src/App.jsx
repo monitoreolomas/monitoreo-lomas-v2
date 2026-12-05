@@ -1,15 +1,8 @@
-import {
-  BellRing,
-  Cctv,
-  FileBarChart,
-  LayoutDashboard,
-  ChevronRight,
-  CircleExclamationPoint,
-  Lock,
-  Settings2,
-  UserX
-} from 'lucide-react'
-
+// Portal: un solo login y una sola dirección para carga y reportes.
+// Según el rol: con una sola app disponible entra directo; con las dos, muestra el menú.
+// Los permisos reales los controla la base (RLS); acá solo se decide qué mostrar.
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { ChevronRight, CircleExclamationPoint, FileBarChart, Lock, PencilLine, Settings2, UserX } from 'lucide-react'
 import { configuracionCompleta } from '@monitoreo/compartido/supabase.js'
 import { SesionProvider, useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { Login } from '@monitoreo/compartido/Login.jsx'
@@ -17,48 +10,26 @@ import { CambiarClave } from '@monitoreo/compartido/CambiarClave.jsx'
 import { Aviso, Cargando, Encabezado } from '@monitoreo/compartido/Pantallas.jsx'
 import { puede } from '@monitoreo/compartido/roles.js'
 
-const TITULO = 'Portal'
-
-const MODULOS = [
+// Carga diferida: cada usuario descarga solo la app que abre.
+const APPS = [
   {
-    id: 'alertas',
-    permiso: 'cargarAlertas',
-    titulo: 'Alertas',
-    descripcion: 'Carga de alertas y novedades.',
-    icono: BellRing,
-    color: 'var(--serie-sirena)',
-    url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
+    id: 'carga',
+    titulo: 'Carga de novedades',
+    descripcion: 'Cargar alertas y novedades de Tarima.',
+    icono: PencilLine,
+    color: 'var(--acento)',
+    permisos: ['cargarAlertas', 'cargarTarima'],
+    Componente: lazy(() => import('./Carga.jsx')),
   },
-
   {
-    id: 'tarima',
-    permiso: 'cargarTarima',
-    titulo: 'Tarima',
-    descripcion: 'Carga de novedades y seguimiento operativo.',
-    icono: Cctv,
-    color: 'var(--serie-ambulancia)',
-    url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
-  },
-
-  {
-    id: 'reportes-alertas',
-    permiso: 'verReporteAlertas',
-    titulo: 'Reportes Alertas',
-    descripcion: 'Indicadores, evolución, zonas, vecinos y sirenas.',
+    id: 'reportes',
+    titulo: 'Reportes',
+    descripcion: 'Indicadores, mapas, sirenas, vecinos y Mi reporte.',
     icono: FileBarChart,
-    color: 'var(--serie-sirena)',
-    url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/alertas'
+    color: 'var(--acento)',
+    permisos: ['verReporteAlertas', 'verReporteTarima'],
+    Componente: lazy(() => import('./Reportes.jsx')),
   },
-
-  {
-    id: 'reportes-tarima',
-    permiso: 'verReporteTarima',
-    titulo: 'Reportes Tarima',
-    descripcion: 'Indicadores, cámaras, comisarías y zonas.',
-    icono: FileBarChart,
-    color: 'var(--serie-ambulancia)',
-    url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/tarima'
-  }
 ]
 
 export function App() {
@@ -67,27 +38,17 @@ export function App() {
       <main className="pantalla-centrada pantalla-marca">
         <div className="tarjeta tarjeta-angosta login">
           <div className="login-cabecera">
-            <span className="insignia insignia-grande">
-              <Settings2 size={26} />
-            </span>
-
+            <span className="insignia insignia-grande"><Settings2 size={26} /></span>
             <h1>Falta configurar la app</h1>
           </div>
-
           <p>
-            No se encontraron
-            {' '}
-            <code>VITE_SUPABASE_URL</code>
-            {' '}
-            y
-            {' '}
-            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+            No se encontraron <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+            Copiá <code>apps/carga/.env</code> a <code>apps/portal/.env</code>.
           </p>
         </div>
       </main>
     )
   }
-
   return (
     <SesionProvider>
       <Contenido />
@@ -95,219 +56,88 @@ export function App() {
   )
 }
 
+const leerRuta = () => window.location.hash.replace(/^#\/?/, '')
+const ir = (destino) => { window.location.hash = `/${destino}` }
+
 function Contenido() {
   const { sesion, perfil, errorPerfil, cargando } = useSesion()
+  const [ruta, setRuta] = useState(leerRuta)
+  useEffect(() => {
+    const alCambiar = () => setRuta(leerRuta())
+    window.addEventListener('hashchange', alCambiar)
+    return () => window.removeEventListener('hashchange', alCambiar)
+  }, [])
 
-  if (cargando) {
-    return <Cargando />
-  }
-
-  if (!sesion) {
-    return <Login titulo={TITULO} />
-  }
-
+  if (cargando) return <Cargando />
+  if (!sesion) return <Login titulo="Portal" />
   if (errorPerfil) {
     return (
-      <Aviso
-        titulo="No se pudo leer tu perfil"
-        icono={CircleExclamationPoint}
-        conSalir
-      >
-        <p className="aviso aviso-error">
-          {errorPerfil}
-        </p>
+      <Aviso titulo="No se pudo leer tu perfil" icono={CircleExclamationPoint} conSalir>
+        <p className="aviso aviso-error">{errorPerfil}</p>
       </Aviso>
     )
   }
-
   if (!perfil || !perfil.activo) {
     return (
-      <Aviso
-        titulo="Usuario sin acceso"
-        icono={UserX}
-        conSalir
-      >
-        <p style={{ textAlign: 'center' }}>
-          Tu usuario no está habilitado.
-          Hablá con el administrador.
-        </p>
+      <Aviso titulo="Usuario sin acceso" icono={UserX} conSalir>
+        <p style={{ textAlign: 'center' }}>Tu usuario no está habilitado. Hablá con el administrador.</p>
       </Aviso>
     )
   }
+  if (perfil.debe_cambiar_clave) return <CambiarClave obligatorio />
 
-  if (perfil.debe_cambiar_clave) {
-    return <CambiarClave obligatorio />
-  }
-
-  if (perfil.rol === 'operador_alertas') {
-    window.location.href =
-      'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
-
-    return <Cargando texto="Ingresando..." />
-  }
-
-  if (perfil.rol === 'operador_tarima') {
-    window.location.href =
-      'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
-
-    return <Cargando texto="Ingresando..." />
-  }
-
-  const modulos = MODULOS.filter(
-    (m) => puede(perfil.rol, m.permiso)
-  )
-
-  if (
-    perfil.rol === 'admin' ||
-    perfil.rol === 'direccion'
-  ) {
-    modulos.push({
-      id: 'mi-reporte',
-      titulo: 'Mi Reporte',
-      descripcion:
-        'Armá tu propio reporte con indicadores y gráficos personalizados.',
-      icono: LayoutDashboard,
-      color: 'var(--acento)',
-      url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/mi-reporte'
-    })
-  }
-
-  if (modulos.length === 0) {
+  const disponibles = APPS.filter((a) => a.permisos.some((p) => puede(perfil.rol, p)))
+  if (!disponibles.length) {
     return (
-      <Aviso
-        titulo="Sin permisos"
-        icono={Lock}
-        conSalir
-      >
-        <p style={{ textAlign: 'center' }}>
-          Tu usuario no tiene accesos configurados.
-        </p>
+      <Aviso titulo="Sin permisos" icono={Lock} conSalir>
+        <p style={{ textAlign: 'center' }}>Tu usuario no tiene accesos configurados.</p>
       </Aviso>
     )
   }
 
-  return (
-    <Principal
-      perfil={perfil}
-      modulos={modulos}
-    />
-  )
-}
+  const base = ruta.split('/')[0]
+  const unica = disponibles.length === 1 ? disponibles[0] : null
+  // Una dirección de una app sin permiso no abre nada: vuelve al menú (o a la única app).
+  const elegida = disponibles.find((a) => a.id === base) ?? unica
 
-function Principal({ perfil, modulos }) {
-  const cargaOperativa = modulos.filter(
-    (m) =>
-      m.id === 'alertas' ||
-      m.id === 'tarima'
-  )
+  if (elegida) {
+    return (
+      <Suspense fallback={<Cargando />}>
+        <elegida.Componente
+          key={elegida.id}
+          rol={perfil.rol}
+          prefijo={elegida.id}
+          alVolverAlMenu={unica ? undefined : () => ir('')}
+        />
+      </Suspense>
+    )
+  }
 
-  const analisis = modulos.filter(
-    (m) =>
-      m.id !== 'alertas' &&
-      m.id !== 'tarima'
-  )
+  if (base === 'clave') return <CambiarClave alTerminar={() => ir('')} />
 
   return (
     <>
-      <Encabezado
-        titulo={TITULO}
-        alIrAlInicio={() => {
-          window.location.href = '/'
-        }}
-        alCambiarClave={() => {
-          window.location.hash = 'clave'
-        }}
-      />
-
-      <main className="contenido contenido-ancho">
-
+      <Encabezado titulo="Portal" alIrAlInicio={() => ir('')} alCambiarClave={() => ir('clave')} />
+      <main className="contenido">
         <div className="titulo-pagina">
           <div>
-            <h1>
-              Hola, {perfil.nombre.split(' ')[0]}
-            </h1>
-
-            <p>
-              Seleccioná una opción para continuar.
-            </p>
+            <h1>Hola, {perfil.nombre.split(' ')[0]}</h1>
+            <p>¿A dónde querés entrar?</p>
           </div>
         </div>
-
-        {cargaOperativa.length > 0 && (
-          <>
-            <h2
-              style={{
-                marginBottom: 16
-              }}
-            >
-              Carga Operativa
-            </h2>
-
-            <div className="inicio-modulos">
-              {cargaOperativa.map((m) => (
-                <TarjetaModulo
-                  key={m.id}
-                  modulo={m}
-                />
-              ))}
-            </div>
-          </>
-        )}
-
-        {analisis.length > 0 && (
-          <>
-            <h2
-              style={{
-                marginTop: 32,
-                marginBottom: 16
-              }}
-            >
-              Análisis
-            </h2>
-
-            <div className="inicio-modulos">
-              {analisis.map((m) => (
-                <TarjetaModulo
-                  key={m.id}
-                  modulo={m}
-                />
-              ))}
-            </div>
-          </>
-        )}
-
+        <div className="inicio-modulos">
+          {disponibles.map((a) => (
+            <button key={a.id} type="button" className="tarjeta inicio-modulo" onClick={() => ir(a.id)}>
+              <span className="insignia insignia-grande" style={{ '--c': a.color }}><a.icono size={26} /></span>
+              <div>
+                <strong>{a.titulo}</strong>
+                <span className="nota">{a.descripcion}</span>
+              </div>
+              <ChevronRight size={20} />
+            </button>
+          ))}
+        </div>
       </main>
     </>
-  )
-}
-
-function TarjetaModulo({ modulo }) {
-  const Icono = modulo.icono
-
-  return (
-    <button
-      type="button"
-      className="tarjeta inicio-modulo"
-      onClick={() => {
-        window.location.href = modulo.url
-      }}
-    >
-      <span
-        className="insignia insignia-grande"
-        style={{ '--c': modulo.color }}
-      >
-        <Icono size={26} />
-      </span>
-
-      <div>
-        <strong>{modulo.titulo}</strong>
-
-        <span className="nota">
-          {modulo.descripcion}
-        </span>
-      </div>
-
-      <ChevronRight size={20} />
-    </button>
   )
 }
