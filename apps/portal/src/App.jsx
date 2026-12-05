@@ -2,15 +2,92 @@ import {
   BellRing,
   Cctv,
   FileBarChart,
-  ChevronRight
+  LayoutDashboard,
+  ChevronRight,
+  CircleExclamationPoint,
+  Lock,
+  Settings2,
+  UserX
 } from 'lucide-react'
 
+import { configuracionCompleta } from '@monitoreo/compartido/supabase.js'
 import { SesionProvider, useSesion } from '@monitoreo/compartido/sesion.jsx'
 import { Login } from '@monitoreo/compartido/Login.jsx'
-import { Cargando } from '@monitoreo/compartido/Pantallas.jsx'
+import { CambiarClave } from '@monitoreo/compartido/CambiarClave.jsx'
+import { Aviso, Cargando, Encabezado } from '@monitoreo/compartido/Pantallas.jsx'
 import { puede } from '@monitoreo/compartido/roles.js'
 
+const TITULO = 'Portal'
+
+const MODULOS = [
+  {
+    id: 'alertas',
+    permiso: 'cargarAlertas',
+    titulo: 'Alertas',
+    descripcion: 'Carga de alertas y novedades.',
+    icono: BellRing,
+    color: 'var(--serie-sirena)',
+    url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
+  },
+
+  {
+    id: 'tarima',
+    permiso: 'cargarTarima',
+    titulo: 'Tarima',
+    descripcion: 'Carga de novedades y seguimiento operativo.',
+    icono: Cctv,
+    color: 'var(--serie-ambulancia)',
+    url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev'
+  },
+
+  {
+    id: 'reportes-alertas',
+    permiso: 'verReporteAlertas',
+    titulo: 'Reportes Alertas',
+    descripcion: 'Indicadores, evolución, zonas, vecinos y sirenas.',
+    icono: FileBarChart,
+    color: 'var(--serie-sirena)',
+    url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/alertas'
+  },
+
+  {
+    id: 'reportes-tarima',
+    permiso: 'verReporteTarima',
+    titulo: 'Reportes Tarima',
+    descripcion: 'Indicadores, cámaras, comisarías y zonas.',
+    icono: FileBarChart,
+    color: 'var(--serie-ambulancia)',
+    url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/tarima'
+  }
+]
+
 export function App() {
+  if (!configuracionCompleta) {
+    return (
+      <main className="pantalla-centrada pantalla-marca">
+        <div className="tarjeta tarjeta-angosta login">
+          <div className="login-cabecera">
+            <span className="insignia insignia-grande">
+              <Settings2 size={26} />
+            </span>
+
+            <h1>Falta configurar la app</h1>
+          </div>
+
+          <p>
+            No se encontraron
+            {' '}
+            <code>VITE_SUPABASE_URL</code>
+            {' '}
+            y
+            {' '}
+            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+          </p>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <SesionProvider>
       <Contenido />
@@ -19,18 +96,47 @@ export function App() {
 }
 
 function Contenido() {
-  const { sesion, perfil, cargando } = useSesion()
+  const { sesion, perfil, errorPerfil, cargando } = useSesion()
 
   if (cargando) {
     return <Cargando />
   }
 
   if (!sesion) {
-    return <Login titulo="Monitoreo Lomas" />
+    return <Login titulo={TITULO} />
   }
 
-  if (!perfil) {
-    return <Cargando texto="Cargando perfil..." />
+  if (errorPerfil) {
+    return (
+      <Aviso
+        titulo="No se pudo leer tu perfil"
+        icono={CircleExclamationPoint}
+        conSalir
+      >
+        <p className="aviso aviso-error">
+          {errorPerfil}
+        </p>
+      </Aviso>
+    )
+  }
+
+  if (!perfil || !perfil.activo) {
+    return (
+      <Aviso
+        titulo="Usuario sin acceso"
+        icono={UserX}
+        conSalir
+      >
+        <p style={{ textAlign: 'center' }}>
+          Tu usuario no está habilitado.
+          Hablá con el administrador.
+        </p>
+      </Aviso>
+    )
+  }
+
+  if (perfil.debe_cambiar_clave) {
+    return <CambiarClave obligatorio />
   }
 
   if (perfil.rol === 'operador_alertas') {
@@ -47,199 +153,161 @@ function Contenido() {
     return <Cargando texto="Ingresando..." />
   }
 
-  return <Portal perfil={perfil} />
-}
-
-function Portal({ perfil }) {
-  const tarjetas = []
-
-  if (puede(perfil.rol, 'cargarAlertas')) {
-    tarjetas.push({
-      titulo: 'Alertas',
-      descripcion: 'Cargar alertas',
-      icono: BellRing,
-      url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev',
-      grupo: 'carga'
-    })
-  }
-
-  if (puede(perfil.rol, 'cargarTarima')) {
-    tarjetas.push({
-      titulo: 'Tarima',
-      descripcion: 'Cargar novedades',
-      icono: Cctv,
-      url: 'https://monitoreo-lomas-carga.monitoreolomasapp.workers.dev',
-      grupo: 'carga'
-    })
-  }
-
-  if (puede(perfil.rol, 'verReporteAlertas')) {
-    tarjetas.push({
-      titulo: 'Reportes Alertas',
-      descripcion: 'Indicadores y análisis',
-      icono: FileBarChart,
-      url: 'https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev/#/alertas',
-      grupo: 'analisis'
-    })
-  }
-
-  if (puede(perfil.rol, 'verReporteTarima')) {
-    tarjetas.push({
-      titulo: 'Reportes Tarima',
-      descripcion: 'Indicadores y análisis',
-      icono: FileBarChart,
-      url: 'https://monitoreo-lomas-reportes.monitoreolomasapp.workers.dev/#/tarima',
-      grupo: 'analisis'
-    })
-  }
+  const modulos = MODULOS.filter(
+    (m) => puede(perfil.rol, m.permiso)
+  )
 
   if (
     perfil.rol === 'admin' ||
     perfil.rol === 'direccion'
   ) {
-    tarjetas.push({
+    modulos.push({
+      id: 'mi-reporte',
       titulo: 'Mi Reporte',
-      descripcion: 'Armá tu propio tablero',
-      icono: FileBarChart,
-      url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/mi-reporte',
-      grupo: 'analisis'
+      descripcion:
+        'Armá tu propio reporte con indicadores y gráficos personalizados.',
+      icono: LayoutDashboard,
+      color: 'var(--acento)',
+      url: 'https://monitoreo-lomas-reportes.comapp.workers.dev/#/mi-reporte'
     })
   }
 
-  const cargaOperativa = tarjetas.filter(
-    t => t.grupo === 'carga'
-  )
-
-  const analisis = tarjetas.filter(
-    t => t.grupo === 'analisis'
-  )
+  if (modulos.length === 0) {
+    return (
+      <Aviso
+        titulo="Sin permisos"
+        icono={Lock}
+        conSalir
+      >
+        <p style={{ textAlign: 'center' }}>
+          Tu usuario no tiene accesos configurados.
+        </p>
+      </Aviso>
+    )
+  }
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        maxWidth: '1100px',
-        margin: '0 auto',
-        padding: '48px 24px'
-      }}
-    >
-      <h1
-        style={{
-          marginBottom: 8
-        }}
-      >
-        Bienvenido, {perfil.nombre}
-      </h1>
-
-      <p
-        style={{
-          opacity: 0.7,
-          marginBottom: 40
-        }}
-      >
-        Seleccioná una opción
-      </p>
-
-      <h2
-        style={{
-          marginBottom: 20,
-          paddingBottom: 10,
-          borderBottom: '1px solid #334155'
-        }}
-      >
-        Carga Operativa
-      </h2>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit,minmax(280px,1fr))',
-          gap: '16px',
-          marginBottom: '40px'
-        }}
-      >
-        {cargaOperativa.map((tarjeta) => (
-          <Tarjeta
-            key={tarjeta.titulo}
-            tarjeta={tarjeta}
-          />
-        ))}
-      </div>
-
-      <h2
-        style={{
-          marginBottom: 20,
-          paddingBottom: 10,
-          borderBottom: '1px solid #334155'
-        }}
-      >
-        Análisis
-      </h2>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit,minmax(280px,1fr))',
-          gap: '16px'
-        }}
-      >
-        {analisis.map((tarjeta) => (
-          <Tarjeta
-            key={tarjeta.titulo}
-            tarjeta={tarjeta}
-          />
-        ))}
-      </div>
-    </main>
+    <Principal
+      perfil={perfil}
+      modulos={modulos}
+    />
   )
 }
 
-function Tarjeta({ tarjeta }) {
-  const Icono = tarjeta.icono
+function Principal({ perfil, modulos }) {
+  const cargaOperativa = modulos.filter(
+    (m) =>
+      m.id === 'alertas' ||
+      m.id === 'tarima'
+  )
+
+  const analisis = modulos.filter(
+    (m) =>
+      m.id !== 'alertas' &&
+      m.id !== 'tarima'
+  )
+
+  return (
+    <>
+      <Encabezado
+        titulo={TITULO}
+        alIrAlInicio={() => {
+          window.location.href = '/'
+        }}
+        alCambiarClave={() => {
+          window.location.hash = 'clave'
+        }}
+      />
+
+      <main className="contenido contenido-ancho">
+
+        <div className="titulo-pagina">
+          <div>
+            <h1>
+              Hola, {perfil.nombre.split(' ')[0]}
+            </h1>
+
+            <p>
+              Seleccioná una opción para continuar.
+            </p>
+          </div>
+        </div>
+
+        {cargaOperativa.length > 0 && (
+          <>
+            <h2
+              style={{
+                marginBottom: 16
+              }}
+            >
+              Carga Operativa
+            </h2>
+
+            <div className="inicio-modulos">
+              {cargaOperativa.map((m) => (
+                <TarjetaModulo
+                  key={m.id}
+                  modulo={m}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {analisis.length > 0 && (
+          <>
+            <h2
+              style={{
+                marginTop: 32,
+                marginBottom: 16
+              }}
+            >
+              Análisis
+            </h2>
+
+            <div className="inicio-modulos">
+              {analisis.map((m) => (
+                <TarjetaModulo
+                  key={m.id}
+                  modulo={m}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+      </main>
+    </>
+  )
+}
+
+function TarjetaModulo({ modulo }) {
+  const Icono = modulo.icono
 
   return (
     <button
+      type="button"
+      className="tarjeta inicio-modulo"
       onClick={() => {
-        window.location.href = tarjeta.url
-      }}
-      style={{
-        textAlign: 'left',
-        padding: '24px',
-        borderRadius: '16px',
-        border: '1px solid #334155',
-        background: '#0f172a',
-        color: 'white',
-        cursor: 'pointer',
-        transition: '0.2s'
+        window.location.href = modulo.url
       }}
     >
-      <Icono
-        size={32}
-        style={{ marginBottom: 12 }}
-      />
-
-      <h3>
-        {tarjeta.titulo}
-      </h3>
-
-      <p
-        style={{
-          opacity: 0.8,
-          marginTop: 8
-        }}
+      <span
+        className="insignia insignia-grande"
+        style={{ '--c': modulo.color }}
       >
-        {tarjeta.descripcion}
-      </p>
+        <Icono size={26} />
+      </span>
 
-      <div
-        style={{
-          marginTop: 16
-        }}
-      >
-        <ChevronRight size={18} />
+      <div>
+        <strong>{modulo.titulo}</strong>
+
+        <span className="nota">
+          {modulo.descripcion}
+        </span>
       </div>
+
+      <ChevronRight size={20} />
     </button>
   )
 }
